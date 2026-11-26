@@ -20,7 +20,7 @@ Deploy **alternativo** para estudo e para a banca. A demo pública continua no R
    docker build -t coreletter-api:local .
    docker build -f Dockerfile.worker -t coreletter-worker:local .
    ```
-3. Banco: use o PostgreSQL do `compose.yaml` (`docker compose up -d db`). De dentro do cluster ele é `host.docker.internal:5433`.
+3. Banco: use o PostgreSQL do `compose.yaml` (`docker compose up -d postgres`). De dentro do cluster ele é `host.docker.internal:5433`. Prepare a senha local no `.env` conforme o README da raiz.
 4. Namespace, configuração e **segredo** (nunca versionar o segredo):
    ```powershell
    kubectl apply -f deploy/k8s/00-namespace.yaml -f deploy/k8s/01-config.yaml
@@ -46,7 +46,7 @@ kubectl -n coreletter rollout undo deploy/coreletter-api                        
 ```
 
 ## Ver a escala automática
-O HPA precisa do *metrics-server* (Docker Desktop não traz por padrão): `kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml`. Se ele reclamar de certificado, adicione `--kubelet-insecure-tls` ao Deployment dele (só no cluster local). Depois rode carga (`scripts/carga/k6-feed.js`) e observe `kubectl -n coreletter get hpa -w`.
+O HPA precisa de métricas de recursos. Confira a disponibilidade do metrics-server no cluster escolhido antes do exercício. Se for necessário instalá-lo, revise a versão e o manifest oficial; não desabilite a validação de certificados como configuração padrão. Depois rode carga (`scripts/carga/k6-feed.js`) e observe `kubectl -n coreletter get hpa -w`. A execução do exercício precisa ser registrada; os manifests sozinhos não comprovam autoscaling.
 
 Para medir capacidade, aumente o limite por IP **só neste ambiente**: `kubectl -n coreletter set env deploy/coreletter-api RateLimit__PermitPerMinute=1000000`.
 

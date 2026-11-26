@@ -1,6 +1,6 @@
 # Notas das aulas aplicadas ao Coreletter
 
-Resumo das aulas gravadas (transcritas do áudio) e **o que cada ponto muda no projeto**. Os minutos indicados são das gravações do Hugo.
+Resumo das aulas gravadas (transcritas do áudio) e **o que cada ponto muda no projeto**. Os minutos indicados são das gravações do Hugo. A revisão e os limites de verificação estão em [EVIDENCIAS-AULAS.md](EVIDENCIAS-AULAS.md). As transcrições são automáticas; sugestões de aula não são requisitos obrigatórios por si só. A decisão 0006 mantém o monólito modular.
 
 ## Kubernetes — aula 1 (09/11)
 | Conceito (minuto) | O que o professor disse | No Coreletter |
@@ -17,7 +17,7 @@ Resumo das aulas gravadas (transcritas do áudio) e **o que cada ponto muda no p
 | Conceito (minuto) | O que o professor disse | No Coreletter |
 |---|---|---|
 | Service (00:00) | Endereço fixo na frente dos pods (ClusterIP interno, NodePort, LoadBalancer público) | Service da API; workers sem Service (não recebem requisição) |
-| YAML (02:47) | `kind`, `metadata`, `replicas`, `image` | Manifests em `deploy/k8s/` (a criar) |
+| YAML (02:47) | `kind`, `metadata`, `replicas`, `image` | Manifests já presentes em `deploy/k8s/`; execução em cluster precisa de evidência própria |
 | ConfigMap e Secret (03:45) | Configuração fora da imagem; **segredo nunca na imagem** | `ConnectionStrings__Default` e chave do Gemini como Secret (já não estão no Git) |
 | Namespace (04:16) | Separar dev, teste e produção no mesmo cluster | `coreletter-dev` e `coreletter-demo` |
 | Comandos (04:45) | `kubectl get pods`, `apply`, `logs`, `delete` | Roteiro da demo |
