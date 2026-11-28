@@ -65,6 +65,52 @@ Abra http://localhost:8080 (API e Angular na mesma imagem do Render; documentaç
 
 Para desenvolver (recarga automática do Angular, depuração da API), continue com os scripts acima.
 
+## Demonstração pronta em menos de 1 minuto (base `coreletter_demo`)
+
+Para subir uma demonstração offline completa com histórias em vários temas, 3 fontes por história, divergência numérica (`divergem`), 3 contas fictícias, publicações e fila de moderação populada:
+
+1. **Suba o PostgreSQL local e recrie a base descartável `coreletter_demo`** (a trava de `scripts/Seed-Demo.sql` aceita somente bancos `coreletter_demo*`):
+
+```powershell
+.\scripts\Start-Database.ps1
+docker compose exec -T postgres psql -U radarplural -d postgres -c "DROP DATABASE IF EXISTS coreletter_demo;" -c "CREATE DATABASE coreletter_demo;"
+```
+
+2. **Aplique as migrações e carregue as histórias fictícias** (substitua `<senha-do-.env>` pelo valor de `POSTGRES_PASSWORD` no seu `.env`):
+
+```powershell
+$env:ConnectionStrings__Default = "Host=localhost;Port=5433;Database=coreletter_demo;Username=radarplural;Password=<senha-do-.env>"
+dotnet run --project backend/RadarPlural.Api -- --migrate-only
+Get-Content scripts/Seed-Demo.sql -Raw | docker compose exec -T postgres psql -U radarplural -d coreletter_demo -v ON_ERROR_STOP=1
+```
+
+*(Se estiver usando um PostgreSQL local sem Docker, rode `psql -d coreletter_demo -v ON_ERROR_STOP=1 -f scripts/Seed-Demo.sql` com seu host, porta e usuário.)*
+
+3. **Inicie a API** (neste terminal) apontando para `coreletter_demo`:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+dotnet run --project backend/RadarPlural.Api --urls http://localhost:5080
+```
+
+4. **Em um segundo terminal, popule contas, publicações e denúncia via API** (use uma senha fictícia de 10+ caracteres; nada é gravado no Git):
+
+```powershell
+$env:DEMO_PASSWORD = "<senha-ficticia-com-10-ou-mais-caracteres>"
+pwsh -File scripts/Seed-Demo-Contas.ps1 -BaseUrl http://localhost:5080
+```
+
+O script cadastra exclusivamente por `POST /api/auth/register` as contas `leitor.demo@example.invalid`, `moderador.demo@example.invalid` e `admin.demo@example.invalid`, cria 3 publicações fictícias (`article`, `podcast`, `music`) e registra 1 denúncia na fila.
+
+5. **Promova a conta administradora e abra o front-end:** a API atual usa o papel único `admin` para moderação e planos, atribuído na inicialização via `BootstrapAdminEmail`. Reinicie a API (Ctrl+C no terminal do passo 3) com:
+
+```powershell
+$env:BootstrapAdminEmail = "admin.demo@example.invalid"
+dotnet run --project backend/RadarPlural.Api --urls http://localhost:5080
+```
+
+*(Para testar a fila com `moderador.demo@example.invalid`, defina `BootstrapAdminEmail` com esse e-mail.)* Por fim, abra o front-end com `.\scripts\Start-Web.ps1` e acesse http://localhost:4200. Todas as fontes e contas usam `.example.invalid` e não acessam feeds reais.
+
 ## Vídeos (HyperFrames)
 
 Roteiro em JSON → composição HTML/GSAP → MP4 com a marca do projeto. Primeiro vídeo: "Como o Coreletter funciona". Guia completo, com o passo a passo no Windows: [video/README.md](video/README.md).
