@@ -6,7 +6,7 @@
 - Verificação somente de leitura no Render: página inicial `200`; `/api/health/ready` retornou `ready`; `/api/stories?minSources=2` retornou 103 histórias. O banco conectado está servindo dados recentes.
 - A tela inicial atual cai no feed de publicações da comunidade; as notícias agrupadas ficam em “Histórias e fontes”. A correção de Lindomar para restaurar o seletor de tema foi aplicada em uma cópia local da `main`; merge limpo e build Angular de produção passou.
 - Candidato local também abre diretamente em “Histórias e fontes”. Ainda não há preferências de interesse persistidas por conta nem geração automática de vídeos a partir das notícias; o vídeo existente é um material separado do feed.
-- Nenhuma alteração foi enviada para GitHub, integrada à `main` remota ou publicada no Render. Próximo passo: revisar a entrega de frontend dos colegas quando a branch/PR estiver disponível, validar o build integrado e então obter aprovação de Hugo para publicar e implantar.
+- A branch candidata foi publicada e a PR #60 está aberta; Davidy foi solicitado como revisor. Os checks atuais passaram. Uma tentativa anterior do contêiner recebeu `502` temporário do registro Microsoft e o reintento passou. `main` e Render continuam sem mudança; o merge aguarda a revisão obrigatória. Depois do merge, `render.yaml` deve iniciar o deploy automático; confirmar o resultado na URL pública. Se os colegas enviarem outra branch/PR de frontend, revisar sua integração antes de finalizar.
 - Agenda a confirmar: `planning/now.md` registra ensaio com o professor em 30/11 e apresentação final em 04/12; a solicitação atual menciona uma revisão amanhã.
 
 ## Estado vigente — `fix/49-ajustes` (26/11/2026)
