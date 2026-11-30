@@ -1,6 +1,11 @@
 # Contrato API
 Base `/api`; autenticação cookie HttpOnly (proxy Angular para http://localhost:5080). JSON camelCase. Erros `{error:string}`; validação HTTP400; não autenticado401; sem permissão403.
 Documentação interativa: abra `/docs` com a API rodando (ex.: http://localhost:5080/docs). O contrato OpenAPI fica em `/openapi/v1.json`.
+
+## Contrato proposto — interesses v1 (ainda não implementado)
+
+A especificação completa está em [`docs/contratos/interesses-v1.md`](../docs/contratos/interesses-v1.md). Ela propõe `GET /topics` público e `GET`/`PUT /me/interests` autenticados, com persistência por membro. Estas rotas não existem no servidor atual até a implementação e revisão correspondentes. A futura rota `/me/feed` também precisa ser contratada antes de ser codificada; `/stories` continua público e sem personalização.
+
 - POST /auth/register {email,password,displayName} -> 200 {id,email,displayName,isAdmin}; senha >=10 caracteres. Login automático.
 - POST /auth/login {email,password} -> mesmo DTO.
 - POST /auth/logout ->204
