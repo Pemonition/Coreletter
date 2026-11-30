@@ -72,6 +72,34 @@
           conteúdo.':'Mais recentes primeiro. Você escolhe o que explorar.'}}
         </p>
       </div>
+
+
+       @if(view==='stories' && usage(); as u){<span class="quota" role="status"
+        >Plano {{u.planName}} · {{u.used}} de {{u.quota}} comparações no mês</span
+      >}
+      @if(view!=='moderation' && view!=='stories'){<button class="primary" (click)="share()">
+        ＋ Compartilhar descoberta</button
+      >}
+    </div>
+    @if(view==='feed'){
+    <form class="filters" (ngSubmit)="filter()">
+      <label
+        ><span>Explorar tema</span
+        ><input
+          [(ngModel)]="topic"
+          name="topic"
+          placeholder="Ex.: inteligência artificial" /></label
+      ><label
+        ><span>Formato</span
+        ><select [(ngModel)]="type" name="type">
+          <option value="">Todos os formatos</option>
+          <option value="article">Notícias</option>
+          <option value="podcast">Podcasts</option>
+          <option value="music">Músicas</option>
+        </select></label
+      ><button class="secondary" type="submit">Filtrar</button>
+    </form>
+      
       @if(view==='stories'){
       <form class="filters" (ngSubmit)="filter()">
         <label
