@@ -1,5 +1,14 @@
 # Estado da base automatizada
 
+## Preparação da demonstração — 2026-11-30
+
+- Base atual de trabalho: `origin/main` em `8ecf0f5`. Os checks mais recentes da CI em `main` (backend, frontend, container e vídeo) concluíram com sucesso.
+- Verificação somente de leitura no Render: página inicial `200`; `/api/health/ready` retornou `ready`; `/api/stories?minSources=2` retornou 103 histórias. O banco conectado está servindo dados recentes.
+- A tela inicial atual cai no feed de publicações da comunidade; as notícias agrupadas ficam em “Histórias e fontes”. A correção de Lindomar para restaurar o seletor de tema foi aplicada em uma cópia local da `main`; merge limpo e build Angular de produção passou.
+- Candidato local também abre diretamente em “Histórias e fontes”. Ainda não há preferências de interesse persistidas por conta nem geração automática de vídeos a partir das notícias; o vídeo existente é um material separado do feed.
+- Nenhuma alteração foi enviada para GitHub, integrada à `main` remota ou publicada no Render. Próximo passo: revisar a entrega de frontend dos colegas quando a branch/PR estiver disponível, validar o build integrado e então obter aprovação de Hugo para publicar e implantar.
+- Agenda a confirmar: `planning/now.md` registra ensaio com o professor em 30/11 e apresentação final em 04/12; a solicitação atual menciona uma revisão amanhã.
+
 ## Estado vigente — `fix/49-ajustes` (26/11/2026)
 
 Ajustes D1 e D2 (`correcao_49.md`):
