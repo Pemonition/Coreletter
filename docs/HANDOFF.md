@@ -6,9 +6,9 @@
 - Verificação somente de leitura no Render: página inicial `200`; `/api/health/ready` retornou `ready`; `/api/stories?minSources=2` retornou 103 histórias.
 - Avaliação de produto e arquitetura em `docs/AVALIACAO-UX-FEED-PERSONALIZADO-2026-11-30.md`. Ainda não existem preferências de interesse por conta, feed personalizado nem vídeos de notícias publicados.
 - A geração HyperFrames existente cria materiais separados e é local. No Worker, apenas a auditoria simulada tem handler; roteiro e vídeo seguem sem adaptador.
-- Proposta completa do contrato de interesses v1 em `docs/contratos/interesses-v1.md`, referenciada em `backend/API.md`. Ainda não implementada: falta revisão/alinhamento do responsável da API antes de criar migração ou endpoints.
-- Próximo passo: revisar o contrato; depois implementar persistência/endpoints, onboarding, feed determinístico por temas e pipeline de vídeo em PRs menores.
-- Nesta rodada houve alteração apenas de documentação. Não houve mudança de runtime/API, testes, renderização ou deploy.
+- Contrato de interesses v1 em `docs/contratos/interesses-v1.md`; endpoints `GET /topics`, `GET /me/interests`, `PUT /me/interests`, entidade e migração `MemberInterests` implementados nesta branch.
+- Build da API após a migração passou com zero avisos e zero erros. Próximo passo: validar persistência e isolamento com PostgreSQL. Onboarding, `/me/feed` e pipeline de vídeo seguem pendentes.
+- Mudança apenas local nesta branch; sem push, deploy ou alteração no Render. Testes automatizados ainda não foram executados nesta rodada.
 - Agenda a confirmar: `planning/now.md` registra ensaio com o professor em 30/11 e apresentação final em 04/12; a solicitação atual menciona uma revisão amanhã.
 
 ## Estado vigente — `fix/49-ajustes` (26/11/2026)

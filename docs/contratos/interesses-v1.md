@@ -1,6 +1,6 @@
-# Contrato de interesses v1 (proposta)
+# Contrato de interesses v1
 
-**Estado:** proposta de contrato; ainda não implementado nem aprovado pelo responsável da API.
+**Estado:** implementado na branch `codex/coreletter-video-feed-audit-2026-11-30`; ainda não integrado nem publicado.
 
 **Data:** 2026-11-30
 
@@ -10,7 +10,7 @@
 
 Permitir que cada membro autenticado escolha assuntos para personalizar sua experiência. A preferência pertence à conta autenticada, pode ser lida, substituída ou apagada pelo próprio membro e nunca é aceita com base em um ID de usuário enviado pelo cliente.
 
-Esta proposta define o contrato HTTP e o modelo persistido. Ela não altera o comportamento atual de `/stories`, não cria recomendação opaca e não declara que geração ou publicação de vídeo já existe.
+Este contrato define a API e o modelo persistido. A implementação atual não altera o comportamento de `/stories`, não cria recomendação opaca e não declara que geração ou publicação de vídeo já existe.
 
 ## Identidade e regras gerais
 
@@ -120,18 +120,14 @@ Comportamento esperado da primeira versão:
 - Não criar consentimento implícito para publicidade, notificações ou compartilhamento de interesses.
 - O catálogo atual contém apenas os sete temas listados. Novo assunto só fica selecionável quando o catálogo de ingestão/API o reconhecer.
 
-## Critérios de aceitação da implementação futura
+## Estado de implementação
 
-- [ ] `GET /topics` devolve IDs e labels do catálogo único.
-- [ ] Conta sem preferências recebe `200` e `topics: []`.
-- [ ] `PUT` cria, substitui, deduplica e limpa a seleção; repetir o mesmo pedido não duplica dados.
-- [ ] Campo inválido ou tema desconhecido não altera o conjunto persistido.
-- [ ] Duas contas não leem nem alteram os interesses uma da outra.
-- [ ] Chamada sem autenticação recebe `401`.
-- [ ] Migração funciona em banco novo e em banco com membros existentes.
-- [ ] Teste de integração usa PostgreSQL para comprovar persistência e isolamento; teste em provedor em memória sozinho não prova o contrato real da base.
-- [ ] Frontend obtém opções de `/topics`, mostra seleção vazia/erro/sucesso e permite editar ou limpar temas.
-- [ ] `/me/feed` segue os temas da sessão, com fallback geral somente quando o conjunto está vazio.
+- `GET /topics`, `GET /me/interests` e `PUT /me/interests` foram adicionados à API nesta branch.
+- A entidade e a migração aditiva `MemberInterests` foram geradas; membros existentes começam sem seleção.
+- Os endpoints de interesses exigem autenticação; a identidade vem do cookie, não do request body.
+- Build da API após a geração da migração: passou com zero avisos e zero erros; testes de integração PostgreSQL ainda não foram executados nesta tarefa.
+- A integração do onboarding no frontend e o endpoint `/me/feed` continuam pendentes.
+- A migração deve ser aplicada em ambiente local descartável antes de considerar a persistência validada; Render não foi alterado.
 
 ## Fora deste contrato
 

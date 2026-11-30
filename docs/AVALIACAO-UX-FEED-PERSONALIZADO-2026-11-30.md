@@ -5,6 +5,8 @@
 **Base inspecionada:** `main` em `51b2be1`
 **Escopo:** fluxo de descoberta desejado por Hugo: cadastro → seleção de interesses → feed pessoal de vídeos curtos sobre notícias atuais, com fontes visíveis e controles humanos.
 
+Esta avaliação é uma fotografia da base antes da implementação dos endpoints de interesses nesta branch. Consulte `docs/HANDOFF.md` para o estado mais recente.
+
 ## Resumo executivo
 
 O Coreletter atual é uma demonstração funcional de comunidade e radar de notícias. Não é ainda a experiência descrita para o produto: não há preferências de interesse salvas por conta, onboarding de perfil, feed individual, player de notícias em vídeo ou pipeline ativo que gere e publique um vídeo por história.

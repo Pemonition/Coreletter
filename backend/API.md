@@ -2,9 +2,13 @@
 Base `/api`; autenticação cookie HttpOnly (proxy Angular para http://localhost:5080). JSON camelCase. Erros `{error:string}`; validação HTTP400; não autenticado401; sem permissão403.
 Documentação interativa: abra `/docs` com a API rodando (ex.: http://localhost:5080/docs). O contrato OpenAPI fica em `/openapi/v1.json`.
 
-## Contrato proposto — interesses v1 (ainda não implementado)
+## Interesses v1
 
-A especificação completa está em [`docs/contratos/interesses-v1.md`](../docs/contratos/interesses-v1.md). Ela propõe `GET /topics` público e `GET`/`PUT /me/interests` autenticados, com persistência por membro. Estas rotas não existem no servidor atual até a implementação e revisão correspondentes. A futura rota `/me/feed` também precisa ser contratada antes de ser codificada; `/stories` continua público e sem personalização.
+A especificação está em [`docs/contratos/interesses-v1.md`](../docs/contratos/interesses-v1.md). As rotas abaixo estão implementadas nesta branch; a migração precisa ser aplicada pelo fluxo normal da API. A futura rota `/me/feed` permanece fora deste incremento; `/stories` continua público e sem personalização.
+
+- GET /topics -> {items:[{id,label}]}; público; catálogo do `SourceCatalog.Areas`.
+- GET /me/interests -> {topics:[string]}; autenticado; lista vazia quando ainda não há seleção.
+- PUT /me/interests {topics:[string]} -> {topics:[string]}; autenticado; substitui o conjunto completo, deduplica IDs, normaliza espaços/caixa e aceita `[]` para limpar. Tema desconhecido, item inválido ou lista com mais IDs que o catálogo retorna 400 sem alteração parcial.
 
 - POST /auth/register {email,password,displayName} -> 200 {id,email,displayName,isAdmin}; senha >=10 caracteres. Login automático.
 - POST /auth/login {email,password} -> mesmo DTO.

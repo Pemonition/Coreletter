@@ -154,6 +154,20 @@ namespace RadarPlural.Api.Migrations
                     b.ToTable("Members");
                 });
 
+            modelBuilder.Entity("RadarPlural.Api.MemberInterest", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Topic")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("MemberId", "Topic");
+
+                    b.ToTable("MemberInterests");
+                });
+
             modelBuilder.Entity("RadarPlural.Api.Post", b =>
                 {
                     b.Property<Guid>("Id")
@@ -392,6 +406,15 @@ namespace RadarPlural.Api.Migrations
                         .WithMany()
                         .HasForeignKey("StoryId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("RadarPlural.Api.MemberInterest", b =>
+                {
+                    b.HasOne("RadarPlural.Api.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RadarPlural.Api.Report", b =>

@@ -208,6 +208,63 @@ app.MapGet("/api/auth/me", async (HttpContext ctx, AppDb db) =>
     return user is null ? Results.Unauthorized() : Results.Ok(UserDto(user));
 }).RequireAuthorization().RequireRateLimiting("api");
 
+// Opções de onboarding e interesses ficam no mesmo catálogo usado pela ingestão.
+app.MapGet("/api/topics", () => Results.Ok(new
+{
+    items = RadarPlural.Ingestion.SourceCatalog.Areas.Select(x => new { id = x.Key, label = x.Value })
+})).RequireRateLimiting("api");
+
+app.MapGet("/api/me/interests", async (HttpContext ctx, AppDb db) =>
+{
+    var memberId = Id(ctx);
+    var selected = await db.MemberInterests.AsNoTracking()
+        .Where(x => x.MemberId == memberId)
+        .Select(x => x.Topic)
+        .ToListAsync();
+    var selectedSet = selected.ToHashSet(StringComparer.Ordinal);
+    var topics = RadarPlural.Ingestion.SourceCatalog.Areas.Keys.Where(selectedSet.Contains).ToArray();
+    return Results.Ok(new { topics });
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapPut("/api/me/interests", async (InterestInput input, HttpContext ctx, AppDb db, CancellationToken ct) =>
+{
+    var catalog = RadarPlural.Ingestion.SourceCatalog.Areas;
+    if (input.Topics is null || input.Topics.Length > catalog.Count)
+        return Error("Informe uma lista de temas válida.");
+
+    var normalized = new List<string>(input.Topics.Length);
+    foreach (var value in input.Topics)
+    {
+        var topic = value?.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(topic) || !catalog.ContainsKey(topic))
+            return Error("A lista contém um tema inválido.");
+        normalized.Add(topic);
+    }
+
+    var requested = normalized.ToHashSet(StringComparer.Ordinal);
+    var topics = catalog.Keys.Where(requested.Contains).ToArray();
+    var memberId = Id(ctx);
+
+    await using var transaction = await db.Database.BeginTransactionAsync(ct);
+    // Serializa substituições concorrentes da mesma conta; o resultado final é uma seleção completa.
+    var member = await db.Members
+        .FromSqlInterpolated($"SELECT * FROM \"Members\" WHERE \"Id\" = {memberId} FOR UPDATE")
+        .SingleOrDefaultAsync(ct);
+    if (member is null) return Results.Unauthorized();
+
+    var existing = await db.MemberInterests.Where(x => x.MemberId == memberId).ToListAsync(ct);
+    var existingSet = existing.Select(x => x.Topic).ToHashSet(StringComparer.Ordinal);
+    if (!existingSet.SetEquals(requested))
+    {
+        db.MemberInterests.RemoveRange(existing.Where(x => !requested.Contains(x.Topic)));
+        db.MemberInterests.AddRange(topics.Where(x => !existingSet.Contains(x))
+            .Select(x => new MemberInterest { MemberId = memberId, Topic = x }));
+        await db.SaveChangesAsync(ct);
+    }
+    await transaction.CommitAsync(ct);
+    return Results.Ok(new { topics });
+}).RequireAuthorization().RequireRateLimiting("api");
+
 app.MapGet("/api/posts", async (HttpContext ctx, AppDb db, int page = 1, int pageSize = 20, string? topic = null, string? type = null) =>
 {
     if (page < 1 || page > 1000000) return Error("Página deve estar entre 1 e 1000000.");

@@ -8,6 +8,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options),
 {
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<Member> Members => Set<Member>();
+    public DbSet<MemberInterest> MemberInterests => Set<MemberInterest>();
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<SavedPost> Saved => Set<SavedPost>();
     public DbSet<Report> Reports => Set<Report>();
@@ -20,6 +21,12 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options),
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<Member>().HasIndex(x => x.Email).IsUnique();
+        b.Entity<MemberInterest>(e =>
+        {
+            e.HasKey(x => new { x.MemberId, x.Topic });
+            e.Property(x => x.Topic).HasMaxLength(60);
+            e.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<SavedPost>().HasKey(x => new { x.MemberId, x.PostId });
         b.Entity<SavedPost>().HasOne<Post>().WithMany().HasForeignKey(x => x.PostId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Report>().HasOne<Post>().WithMany().HasForeignKey(x => x.PostId).OnDelete(DeleteBehavior.Cascade);
@@ -111,6 +118,13 @@ public class Member
         set;
     }
 }
+
+public sealed class MemberInterest
+{
+    public Guid MemberId { get; set; }
+    public string Topic { get; set; } = "";
+}
+
 public class Post
 {
     public Guid Id
@@ -269,6 +283,8 @@ public record RegisterInput(string Email, string Password, string DisplayName);
 public record LoginInput(string Email, string Password);
 
 public record PostInput(string Url, string Title, string Topic, string Type, string? Comment);
+
+public record InterestInput(string?[]? Topics);
 
 public record ReportInput(string Reason);
 
