@@ -74,7 +74,7 @@ class App {
   authOpen = false;
   register = false;
   shareOpen = false;
-  view = "feed";
+  view = "stories";
   email = "";
   password = "";
   displayName = "";
