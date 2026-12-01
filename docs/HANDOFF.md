@@ -8,7 +8,9 @@
 - Worker `--gerar-videos` chama HyperFrames via Docker, armazena MP4 de até 3 MiB no PostgreSQL existente e remove ativos após 72 horas. O workflow de ingestão gera até quatro vídeos por lote.
 - O backend aplica os interesses salvos ao feed. Os MP4 são composições verticais de manchetes/fontes, sem narração factual gerada por IA.
 - Verificações locais da entrega anterior: build .NET Release sem avisos/erros; 261 testes .NET e 17 testes do gerador aprovados com PostgreSQL temporário; render e Worker/API ponta a ponta.
-- **Trabalho em andamento:** conectar a interface Angular à escolha persistida de interesses e ao feed/player. Branch `codex/coreletter-video-feed-ui-2026-11-30`; `npm ci` e build Angular de produção passaram. Ainda não há PR nem deploy desta interface. Depois do merge, verificar cadastro, preferências, feed e player no Render.
+- Interface Angular publicada pela PR “feat(front): connect personalized video feed”: após cadastro/login sem interesses, a pessoa escolhe temas; as preferências são persistidas; “Meu feed” consome `/me/feed` e mostra player nativo sem autoplay quando o MP4 está pronto, com fontes e estados pendentes; “Meus interesses” permite editar ou limpar a seleção.
+- CI da PR e do merge na `main` passou nos jobs backend, frontend, container e vídeo. Build Angular local de produção passou. Render respondeu `200` e o bundle publicado foi conferido pelos textos das novas telas e do player; os quatro MP4 da execução de produção continuam servidos como `video/mp4`.
+- Limite: quatro vídeos foram gerados na execução de produção; nem toda história já tem vídeo. O Worker produz lotes de até quatro após a coleta e cada arquivo expira em 72 horas. O percurso autenticado no navegador do Render ainda depende de uma conta de demonstração para conferência manual.
 - A avaliação inicial continua em `docs/AVALIACAO-UX-FEED-PERSONALIZADO-2026-11-30.md` como fotografia da UI antes da implementação.
 - Agenda: `planning/now.md` registra ensaio do professor em 30/11 e apresentação final em 04/12; confirme a data exata antes da banca.
 
