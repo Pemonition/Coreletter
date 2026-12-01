@@ -14,8 +14,8 @@ import { StoryBlock } from './story';
     @for (t of topics; track t[0]) { <button (click)="pick(t[0])" [attr.aria-pressed]="topic() === t[0]" [class]="chip(topic() === t[0])">{{ t[1] }}</button> }
   </div>
   @if (err()) { <p class="mt-8 p-4 rounded-card border border-diff text-diff" role="alert">{{ err() }}</p> }
-  @else if (loading()) { <p class="mt-10 text-muted" role="status">Buscando as histórias de hoje…</p> }
-  @else {
+  <div class="mt-4 min-h-6 text-sm text-muted" role="status" aria-live="polite">@if (loading()) { Buscando notícias no catálogo… }</div>
+  @if (stories().length || news().length || !loading()) {
     <section class="mt-8" aria-labelledby="h-st">
       <h2 id="h-st" class="text-xl font-bold mb-4">Contadas por 2 ou mais veículos</h2>
       <div class="grid md:grid-cols-2 gap-4 sm:gap-5 items-start">
@@ -60,12 +60,15 @@ export class Feed implements OnInit {
   chip = (on: boolean) => 'shrink-0 min-h-10 px-4 rounded-ctl border ' + (on ? 'bg-accent text-paper border-accent' : 'border-line');
   ngOnInit() { this.load(); }
   pick(t: string) { this.topic.set(t); this.load(); }
+  private request = 0;
   async load() {
+    const request = ++this.request;
     this.loading.set(true); this.err.set('');
     try {
       const [s, n] = await Promise.all([this.api.stories(this.topic()), this.api.news(this.topic())]);
+      if (request !== this.request) return;
       this.stories.set(s.items); this.news.set(n.items);
-    } catch { this.err.set('Não foi possível carregar o feed. Confira se a API está no ar e atualize a página.'); }
-    finally { this.loading.set(false); }
+    } catch { if (request !== this.request) return; this.err.set('Não foi possível carregar o feed. Confira se a API está no ar e atualize a página.'); }
+    finally { if (request === this.request) this.loading.set(false); }
   }
 }

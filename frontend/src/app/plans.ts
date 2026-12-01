@@ -10,7 +10,7 @@ import { Api, Auth, PlanDto } from './core';
   @if (err()) { <p class="mt-6 text-diff" role="alert">Não foi possível carregar os planos agora. Atualize a página.</p> }
   <div class="mt-8 grid sm:grid-cols-2 gap-6">
     @for (p of plans(); track p.id) {
-      <section class="border border-ink rounded-ctl p-6" [class.bg-surface]="p.id === 'plus'">
+      <section class="border border-ink rounded-card p-6" [class.bg-surface]="p.id === 'plus'">
         <h2 class="text-2xl font-bold">{{ p.name }}</h2>
         <p class="mt-2 font-serif text-3xl font-bold">{{ price(p.monthlyPrice) }}<span class="font-sans text-sm font-normal text-muted"> por mês</span></p>
         <ul class="mt-4 space-y-2 text-sm">

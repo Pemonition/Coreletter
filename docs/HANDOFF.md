@@ -137,3 +137,8 @@ TDD: validador/auditor/etapa RED 19 → GREEN; caso de uso RED 8 → GREEN; test
 5. Coletor: revisar a política 0002 na PR; depois do merge, criar o secret INGESTAO_DATABASE_URL e rodar o workflow manualmente. Próximos passos do produto: agrupar a mesma notícia de veículos diferentes (base da comparação B04/B05) e tela do feed de notícias.
 
 Nunca colocar chaves ou dados privados neste arquivo. Atualizar o estado quando uma limitação for resolvida.
+
+
+## QA frontend — 2026-12-01
+
+Branch `fix/frontend-qa-20261201`: contraste de botões separado do papel, cartões de planos corrigidos, espaço de rolagem reservado, respostas atrasadas de filtros ignoradas e entrada direcionada ao radar. Critérios e pendências em `QA-FRONTEND-2026-12-01.md`. Não presume merge/deploy nem conclusão da issue 67.
