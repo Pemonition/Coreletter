@@ -142,3 +142,7 @@ Nunca colocar chaves ou dados privados neste arquivo. Atualizar o estado quando 
 ## QA frontend — 2026-12-01
 
 Branch `fix/frontend-qa-20261201`: contraste de botões separado do papel, cartões de planos corrigidos, espaço de rolagem reservado, respostas atrasadas de filtros ignoradas e entrada direcionada ao radar. Critérios e pendências em `QA-FRONTEND-2026-12-01.md`. Não presume merge/deploy nem conclusão da issue 67.
+
+## Complemento da issue 67 — 2026-12-01
+
+Branch `feat/demo-plans-20261201`: script `Prepare-DemoPlans.ps1` autentica administrador e prepara/verifica contas fictícias Free/Plus via API, sem senha no Git; planos exibem quota/uso e limites da demonstração; temas Plus recolhidos para Free. Critérios, execução e pendências em `QA-67-ACEITACAO.md`. Testes do script em servidor fictício passaram; contas no Render e revisão visual ainda pendentes.
