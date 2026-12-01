@@ -574,6 +574,7 @@ textarea {
   color: #839087;
   margin-bottom: 15px;
 }
+
 @media (min-width: 1450px) {
   .cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -775,10 +776,100 @@ textarea {
 .video-sources .story-sources { margin-top: 12px; }
 .video-sources .story-sources li + li { padding-top: 9px; border-top: 1px solid #f0f2f0; }
 .video-sources .story-sources a { color: #315f47; font-size: 11px; }
+.video-transcript { border-top: 1px solid #edf0ed; padding-top: 10px; }
+.video-transcript summary { cursor: pointer; color: #4e725e; font-size: 11px; font-weight: 650; }
+.video-transcript p { margin: 10px 0 0; color: #667085; font-size: 12px; line-height: 1.7; }
 @media (max-width: 650px) {
   .topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .topic-choice { min-height: 52px; padding: 10px; font-size: 11px; }
   .interest-actions { align-items: stretch; flex-direction: column; }
   .feed-context small { flex-basis: 100%; margin-left: 0; }
   .personalized-feed { grid-template-columns: 1fr; }
+}
+
+/* Keep the preserved personalized flow visually aligned with Davidy's shell. */
+:host {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--paper);
+}
+.topbar,
+.modal,
+.report,
+.story,
+.card,
+.video-story,
+.interest-panel,
+.empty {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
+.topbar { background: var(--surface); }
+.brand { font-family: var(--font-head); }
+.brand > span:last-child,
+.eyebrow,
+.topic,
+.feed-mode,
+.feed-topics span,
+.card-actions button:first-child,
+.text-button,
+.video-transcript summary,
+.video-sources summary,
+.video-sources .story-sources a {
+  color: var(--accent);
+}
+.brand-icon,
+.sidebar > button.active,
+.topic-choice.selected,
+.feed-topics span {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.sidebar > button.active { color: var(--accent); }
+.primary {
+  background: var(--accent);
+  color: var(--paper);
+  box-shadow: var(--shadow);
+}
+.primary:hover {
+  background: color-mix(in srgb, var(--accent) 82%, var(--ink));
+}
+.hero {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  border-color: var(--line);
+}
+.hero p,
+.section-heading p,
+.story-sources,
+.video-caption,
+.video-pending p,
+.side-note p,
+.pagination span,
+.message,
+.modal > p,
+.modal small,
+.feed-context,
+.feed-context small,
+.video-transcript p {
+  color: var(--muted);
+}
+input,
+select,
+textarea {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+input::placeholder,
+textarea::placeholder { color: var(--muted); }
+.video-frame { background: var(--paper); }
+.video-transcript,
+.video-sources { border-color: var(--line); }
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-color: var(--accent);
 }

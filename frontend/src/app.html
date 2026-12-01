@@ -196,6 +196,12 @@
           <video controls playsinline preload="metadata" [src]="item.video.url" [attr.aria-label]="'Vídeo de notícia: '+item.title"></video>
         </div>
         <p class="video-caption">Vídeo de {{item.video.durationSeconds}} segundos · baseado nas manchetes e fontes abaixo.</p>
+        @if(item.video.transcript){
+        <details class="video-transcript">
+          <summary>Ler transcrição da narração</summary>
+          <p>{{item.video.transcript}}</p>
+        </details>
+        }
         }@else{
         <div class="video-pending" role="status">
           <span aria-hidden="true">◷</span>
