@@ -1,10 +1,11 @@
+import { NewsIllustration } from '../news-illustration';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Api, Item, Saved, StoryDto, TOPICS, dayLabel } from './core';
 import { StoryBlock } from './story';
 
 @Component({
-  selector: 'app-feed', standalone: true, imports: [StoryBlock, DatePipe],
+  selector: 'app-feed', standalone: true, imports: [StoryBlock, DatePipe, NewsIllustration],
   template: `
   <h1 class="text-3xl sm:text-5xl font-bold max-w-2xl">A mesma notícia, vários veículos.</h1>
   <p class="mt-3 text-muted max-w-xl">Fontes escolhidas a dedo, lado a lado. Sem curtidas, sem comentários, sem anúncios entre uma notícia e outra.</p>
@@ -30,6 +31,7 @@ import { StoryBlock } from './story';
           @for (n of g.items; track n.id) {
             <li class="relative pl-5 pb-7">
               <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-accent border-2 border-paper" aria-hidden="true"></span>
+              <app-news-illustration [topic]="n.topic" [title]="n.title" />
               <p class="text-sm text-muted"><b class="font-semibold text-ink">{{ n.sourceName }}</b> às {{ (n.publishedAt ?? n.collectedAt) | date:'HH:mm' }}</p>
               <a [href]="n.url" target="_blank" rel="noopener noreferrer" class="block mt-1 font-serif text-xl sm:text-2xl font-bold leading-snug hover:underline">{{ n.title }}</a>
               <p class="mt-1 text-base opacity-80 line-clamp-3 sm:line-clamp-none">{{ n.summary }}</p>

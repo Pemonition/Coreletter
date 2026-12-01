@@ -1,3 +1,4 @@
+import { NewsIllustration } from './news-illustration';
 import { Component, signal } from "@angular/core";
 
 import { CommonModule } from "@angular/common";
@@ -85,7 +86,7 @@ interface Report {
 @Component({
   selector: "app-personalized",
   standalone: true,
-  imports: [CommonModule, FormsModule, ComparisonPanel],
+  imports: [CommonModule, FormsModule, ComparisonPanel, NewsIllustration],
   templateUrl: "./app.html",
   styleUrls: ["./personalized-styles.css"],
 })

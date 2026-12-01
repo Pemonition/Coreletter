@@ -148,7 +148,7 @@
           ><span class="topic">{{story.topic}}</span>
           <time>{{story.lastPublishedAt | date:'dd/MM · HH:mm'}}</time>
         </div>
-        <h3>{{story.title}}</h3>
+        <app-news-illustration [topic]="story.topic" [title]="story.title" /><h3>{{story.title}}</h3>
         <ul class="story-sources">
           @for(item of story.items; track item.id){
           <li>
@@ -180,7 +180,7 @@
     <div class="feed-context">
       <span class="feed-mode">{{feed.mode==='interests'?'SELECIONADO PARA VOCÊ':'FEED GERAL'}}</span>
       @if(feed.topics.length){<span class="feed-topics">@for(topic of feed.topics;track topic){<span>{{topicName(topic)}}</span>}</span>}
-      <small>Vídeos ficam disponíveis por até 72 horas após a geração.</small>
+      <small>Vídeos de histórias das últimas 72 horas podem expirar.</small><p>Após a coleta, a cada 3 horas, são processadas até 4 histórias recentes com pelo menos 2 fontes distintas, priorizando as mais novas. Um vídeo pronto é compartilhado pelos leitores; os seus interesses selecionam o que aparece aqui.</p>
     </div>
     <div class="personalized-feed">
       @for(item of feed.items; track item.id){
@@ -190,7 +190,7 @@
           <span class="topic">{{topicName(item.topic)}}</span>
           <time>{{item.lastPublishedAt | date:'dd/MM · HH:mm'}}</time>
         </div>
-        <h3>{{item.title}}</h3>
+        <app-news-illustration [topic]="item.topic" [title]="item.title" /><h3>{{item.title}}</h3>
         @if(item.video.url){
         <div class="video-frame">
           <video controls playsinline preload="metadata" [src]="item.video.url" [attr.aria-label]="'Vídeo de notícia: '+item.title"></video>
@@ -246,6 +246,7 @@
     <div class="cards">
       @for(post of posts();track post.id){
       <article class="card">
+        <app-news-illustration [topic]="post.topic" [title]="post.title" />
         <div class="card-meta">
           <span
             class="badge"
