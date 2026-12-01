@@ -14,6 +14,8 @@ O merge real apresentou conflitos de conteúdo em `frontend/src/main.ts` e `fron
 
 - Mantidos o layout multitema, componentes, serviços, filtros de aparência e arquivos do colega. A entrada principal usa seu shell e feed roteados.
 - Preservado o fluxo da main em `personalized-app.ts`, com o template existente e CSS encapsulado em `personalized-styles.css`, acessível por **Meu radar e comunidade** (`/personalizado`). Isso mantém interesses, onboarding, vídeos, comunidade e moderação acessíveis, sem tentar reescrever tudo durante o ensaio do TCC.
+- A rota preservada usa os tokens de tema, tipografia, contraste e modo escuro do shell do Davidy. O player mostra controles e oferece a transcrição legível da narração.
+- Integrada a geração em português com voz Kokoro licenciada, trechos RSS curtos atribuídos, ilustração vetorial original e retenção existente de MP4 por 72 horas. Não baixa nem imita fotografias de notícias; detalhes e licenças estão em `docs/decisoes/0005-narracao-e-ilustracoes.md`.
 - Mantidos Angular 22, TypeScript 6, builder e formato de saída usados pela main. Adicionados Router e Tailwind necessários ao novo layout. Lockfile deve refletir essa combinação, sem `--force` nem `--legacy-peer-deps`.
 - Docker continua copiando `dist/radarplural/browser`, conforme o builder de aplicação Angular 22.
 - Adicionado fallback da SPA para recarregar rotas do navegador; endpoints de API desconhecidos permanecem 404.
@@ -21,7 +23,7 @@ O merge real apresentou conflitos de conteúdo em `frontend/src/main.ts` e `fron
 
 ## Validação e limites
 
-A CI contém verificação HTTP da página inicial, da rota `/personalizado` e do 404 para API inexistente, além dos testes existentes. Conferir o resultado da PR antes de integrar.
+A CI contém verificação HTTP da página inicial, da rota `/personalizado` e do 404 para API inexistente, além dos testes existentes. A branch atualizada está na PR #65; confira o novo CI e a aprovação dessa versão antes de integrar.
 
 O fluxo personalizado conserva sua interface anterior dentro de uma rota própria; não foi convertido integralmente para os novos componentes. Existem componentes e serviços alternativos no aporte original que ainda não estão ligados ao ponto de entrada, preservados para revisão conjunta. Não afirmar que todas as telas presentes nos arquivos já estão navegáveis.
 
@@ -29,4 +31,4 @@ No ensaio humano, verificar: entrada, cadastro e saída; filtros e comparação;
 
 ## Resultado da preparação
 
-Build Angular de produção aprovado (419,47 kB iniciais). Testes .NET locais: 246 aprovados, 15 ignorados por dependerem de PostgreSQL. No navegador local, confirmados feed multitema, abertura do painel de aparência e navegação para /personalizado com Histórias, comunidade e salvos. A API não estava em execução nesse teste visual: os erros de rede foram exibidos; login, onboarding autenticado e reprodução real não foram validados nesta sessão. Conferir também a CI com PostgreSQL e container na PR.
+Build Angular de produção aprovado (423,19 kB iniciais). Testes locais: 18 do gerador de vídeo e 248 .NET aprovados; 15 integrações PostgreSQL foram ignoradas por falta de banco descartável. Uma renderização HyperFrames com faixa de áudio local gerou um MP4 de 9,3 s e 1,4 MB. No navegador local, o feed multitema, o painel de aparência e a navegação para `/personalizado` foram verificados anteriormente. Login real, onboarding autenticado, reprodução do asset de produção e uso de PostgreSQL ainda dependem dos checks de CI e de ensaio humano. A branch tem commits novos; a aprovação anterior não cobre automaticamente esta versão.
