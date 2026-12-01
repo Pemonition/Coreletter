@@ -767,7 +767,9 @@ textarea {
 .modal > p,
 .modal small,
 .feed-context,
-.feed-context small,
+.feed-context small {
+  color: var(--muted);
+}
 input,
 select,
 textarea {

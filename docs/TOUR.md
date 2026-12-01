@@ -159,7 +159,7 @@ public void ApplicationLayerDependsOnlyOnTheDomain()
 
 Primeiro usa a comparação pública, que não gasta quota. Se precisar de uma nova, manda Idempotency-Key: clique duplo não cobra em dobro.
 
-`frontend/src/personalized-app.ts`, linhas 317–330:
+`frontend/src/personalized-app.ts`, linhas 328–340:
 
 ```ts
 try {
@@ -167,8 +167,7 @@ try {
 } catch {}
 if (!comparison) {
   if (!this.user()) {
-    this.authOpen = true;
-    this.notice.set("Entre na sua conta para pedir uma comparação.");
+    this.askLogin();
     return;
   }
   const result = await this.api<{ comparison: Comparison; usage: { units: number; fromCache: boolean } }>("/comparisons", {
