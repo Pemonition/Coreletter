@@ -1,19 +1,4 @@
-<header class="topbar">
-  <a class="brand" href="/" aria-label="Coreletter início"
-    ><span class="brand-icon">◉</span> Core<span>letter</span></a
-  ><span class="preview">PROJETO TCC · DEMONSTRAÇÃO</span>
-  <div class="account">
-    @if(user();as u){<span class="username">{{u.displayName}}</span
-    ><button class="quiet" (click)="logout()">Sair</button>}@else{<button
-      class="quiet"
-      (click)="authOpen=true;register=false"
-    >
-      Entrar</button
-    ><button class="primary small" (click)="authOpen=true;register=true">
-      Criar conta</button
-    >}
-  </div>
-</header>
+<!-- Sem cabeçalho próprio: marca, nome e "Sair" ficam só no cabeçalho principal do app (app/app.ts). -->
 <div class="layout">
   <aside class="sidebar">
     <div class="side-label">SEU ESPAÇO</div>
