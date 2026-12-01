@@ -35,4 +35,4 @@ Regulamento, seção 5: a regra precisa estar **no código que concentra as regr
 - Banco: concorrência, idempotência, devolução única, liquidação, virada de mês.
 
 ## Para mostrar na apresentação
-`GET /api/plans` devolve todos esses números ao vivo. `GET /api/me/usage` mostra a quota do usuário logado. O administrador troca o plano com `PUT /api/admin/members/{id}/plan`, e a conta promovida via `BootstrapAdminEmail` recebe automaticamente o plano `plus` (60/mês) sem abrir exceção na regra de quota.
+`GET /api/plans` devolve todos esses números ao vivo. `GET /api/me/usage` mostra a quota do usuário logado. O administrador troca o plano na aba Membros do painel `/admin` (ou com `PUT /api/admin/members/{id}/plan`), e a conta promovida via `BootstrapAdminEmail` recebe automaticamente o plano `plus` (60/mês) sem abrir exceção na regra de quota.

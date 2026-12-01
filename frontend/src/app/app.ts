@@ -21,6 +21,7 @@ import { Look } from './look';
           <a routerLink="/personalizado" class="whitespace-nowrap">Meu radar e comunidade</a>
           <a routerLink="/guardadas" routerLinkActive="font-semibold underline underline-offset-8">Guardadas ({{ saved.items().length }})</a>
           <a routerLink="/planos" routerLinkActive="font-semibold underline underline-offset-8">Planos</a>
+          @if (auth.user()?.isAdmin) { <a routerLink="/admin" routerLinkActive="font-semibold underline underline-offset-8">Painel admin</a> }
         </nav>
       </div>
     </header>

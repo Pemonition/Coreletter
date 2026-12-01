@@ -129,24 +129,9 @@ if (migrateOnly || builder.Configuration.GetValue("Database:MigrateOnStartup", t
     }
 }
 {
+    // BootstrapAdminEmail aceita um ou vários e-mails (vírgula, ponto e vírgula ou espaço). Ver Admin.cs.
     using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<AppDb>();
-    var adminEmail = builder.Configuration["BootstrapAdminEmail"];
-    if (!string.IsNullOrWhiteSpace(adminEmail))
-    {
-        // Trim: um espaço colado no painel do Render ou no .env fazia a promoção falhar em silêncio.
-        var normalizedEmail = adminEmail.Trim().ToLowerInvariant();
-        var admin = await db.Members.SingleOrDefaultAsync(x => x.Email == normalizedEmail);
-        if (admin is not null)
-        {
-            admin.IsAdmin = true;
-            admin.PlanId = RadarPlural.Domain.Billing.PlanCatalog.Plus.Id;
-            await db.SaveChangesAsync();
-        }
-        // Sem o e-mail no log (dado pessoal); o aviso basta para saber se a promoção aconteceu.
-        if (admin is null) app.Logger.LogWarning("BootstrapAdminEmail definido, mas nenhuma conta tem esse e-mail. Cadastre a conta e reinicie a API.");
-        else app.Logger.LogInformation("BootstrapAdminEmail: conta promovida a administradora.");
-    }
+    await AdminBootstrap.PromoteAsync(scope.ServiceProvider.GetRequiredService<AppDb>(), builder.Configuration["BootstrapAdminEmail"], app.Logger);
 }
 // Vivo (liveness): só diz que o processo responde. NÃO consulta o banco: se consultasse, uma queda do banco
 // faria o Kubernetes reiniciar todas as réplicas da API à toa (decisoes/0004).
@@ -462,16 +447,8 @@ app.MapGet("/api/me/usage", async (HttpContext ctx, AppDb db, RadarPlural.Domain
     return Results.Ok(new { planId = plan.Id, planName = plan.Name, month = RadarPlural.Domain.Billing.UsageRules.MonthKey(now), used = await ledger.UsedAsync(member.Id, now, ct), quota = plan.MonthlyComparisons });
 }).RequireAuthorization().RequireRateLimiting("api");
 
-// Sem pagamento real no TCC: o administrador troca o plano para demonstrar upgrade/downgrade.
-app.MapPut("/api/admin/members/{id:guid}/plan", async (Guid id, PlanInput input, AppDb db) =>
-{
-    if (RadarPlural.Domain.Billing.PlanCatalog.All.All(p => p.Id != input.PlanId)) return Error("Plano inexistente.");
-    var member = await db.Members.SingleOrDefaultAsync(x => x.Id == id);
-    if (member is null) return Results.NotFound();
-    member.PlanId = input.PlanId!;
-    await db.SaveChangesAsync();
-    return Results.NoContent();
-}).RequireAuthorization(p => p.RequireRole("admin"));
+// Painel administrativo (membros, planos, administradores e indicadores): Admin.cs.
+app.MapAdmin();
 
 // Comparação mais recente de uma história (contrato v1). Pública. "outdated" = a história mudou depois.
 app.MapGet("/api/stories/{id:guid}/comparison", async (Guid id, RadarPlural.Pipeline.IAuditStore audits, RadarPlural.Pipeline.IStoryReader stories, CancellationToken ct) =>

@@ -1,5 +1,6 @@
 import { NewsIllustration } from './news-illustration';
-import { Component, signal } from "@angular/core";
+import { Component, effect, inject, signal } from "@angular/core";
+import { Auth } from "./app/core";
 
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -92,6 +93,11 @@ interface Report {
 })
 export class PersonalizedApp {
   user = signal<User | null>(null);
+  // Sessão compartilhada com o cabeçalho principal: o "Sair" de lá limpa esta tela, e entrar aqui atualiza o nome lá.
+  private auth = inject(Auth);
+  private syncLogout = effect(() => {
+    if (this.auth.user() === null && this.user()) this.resetAfterLogout();
+  });
   posts = signal<Post[]>([]);
   reports = signal<Report[]>([]);
   stories = signal<Story[]>([]);
@@ -268,6 +274,7 @@ export class PersonalizedApp {
       );
       this.password = "";
       this.authOpen = false;
+      void this.auth.refresh();
       await this.loadInterestOptions();
       this.view = wasRegistering || !this.selectedTopics.length ? "interests" : "personalized";
       this.page = 1;
@@ -286,13 +293,18 @@ export class PersonalizedApp {
   async logout() {
     try {
       await this.api("/auth/logout", { method: "POST" });
-      this.user.set(null);
-      this.view = "feed";
-      this.personalizedFeed.set(null);
-      await this.load();
+      await this.auth.refresh();
+      await this.resetAfterLogout();
     } catch (e) {
       this.fail(e);
     }
+  }
+  private async resetAfterLogout() {
+    this.user.set(null);
+    this.view = "feed";
+    this.personalizedFeed.set(null);
+    this.usage.set(null);
+    await this.load();
   }
   async loadUsage() {
     try {

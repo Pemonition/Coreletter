@@ -130,6 +130,8 @@ public class Member
     } = "";
     // Plano de assinatura (RadarPlural.Domain.Billing.PlanCatalog). Sem pagamento real no TCC: o admin altera.
     public string PlanId { get; set; } = "free";
+    // Data de cadastro para o painel administrativo. Contas anteriores à migração MembroCriadoEm ficam sem data (null).
+    public DateTimeOffset? CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public bool IsAdmin
     {
         get;

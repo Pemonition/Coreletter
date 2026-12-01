@@ -1,5 +1,16 @@
 # Estado da base automatizada
 
+## Painel administrativo — 2026-12-01 (branch `ccr-126350d8-31mtc1`)
+
+Pedido do Hugo (tech lead), que confirmou a mudança de API. O banco de produção foi migrado para o **Neon** (informado pelo Hugo; a URL fica só no Render e no secret `INGESTAO_DATABASE_URL`, nunca no repositório). O `coreletter-db` suspenso do Render não é mais o banco usado.
+
+- `BootstrapAdminEmail` aceita vários e-mails (vírgula, ponto e vírgula ou espaço); promove admin + Plus a cada inicialização e loga só quantidades. Código em `backend/RadarPlural.Api/Admin.cs`.
+- Área `/api/admin/*` com papel admin **e** `IsAdmin` conferido no banco a cada pedido: `GET members` (busca, filtros, uso do mês), `PUT members/{id}/plan` (movido para o grupo, mesmo contrato), `PUT members/{id}/admin` (sem auto-rebaixamento), `GET stats` (indicadores agregados).
+- Migração `MembroCriadoEm` (`Members.CreatedAt`, nula para contas antigas; sem valor padrão no banco para não inventar data).
+- Tela `/admin` (Angular): visão geral com indicadores e gráficos, aba Membros com troca de plano, promoção/remoção de admin e exportação CSV. Cores dos gráficos isoladas em `--chart-*` (paleta de referência validada para daltonismo) até a paleta oficial chegar.
+- TDD: RED com 9 falhas esperadas (263 aprovados); GREEN com **272 testes .NET aprovados, 0 ignorados**, PostgreSQL 16 descartável. Mutação: sem a conferência do banco, o teste de rebaixamento falha. Frontend: 4 testes Node e build de produção aprovados. Percurso real no navegador (API + base `coreletter_demo` + contas fictícias `@example.invalid`): promoção por lista (2 de 3, com aviso do e-mail sem conta), troca de plano, promoção de admin, própria caixa bloqueada; desktop 1280, celular 390 e modo escuro sem overflow horizontal.
+- Limites: SDK usado localmente foi 10.0.115 (o `global.json` pede 10.0.302; a CI usa o fixado). `pwsh` indisponível: `Test-Api.ps1` não foi executado aqui (o contrato de plano não mudou). Não houve deploy; as contas administrativas reais dependem de configurar `BootstrapAdminEmail` no Render. Guia: `docs/PAINEL-ADMIN.md`.
+
 ## Estado atual — feed pessoal com vídeo — 2026-12-01
 
 - `origin/main` inclui a PR “Personalized feed with HyperFrames story videos” (merge `e5ce9ab`). Render publicou essa base: página e bundle frontend respondem `200`; a API está pronta.
