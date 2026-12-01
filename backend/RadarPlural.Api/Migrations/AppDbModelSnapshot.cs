@@ -154,6 +154,20 @@ namespace RadarPlural.Api.Migrations
                     b.ToTable("Members");
                 });
 
+            modelBuilder.Entity("RadarPlural.Api.MemberInterest", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Topic")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("MemberId", "Topic");
+
+                    b.ToTable("MemberInterests");
+                });
+
             modelBuilder.Entity("RadarPlural.Api.Post", b =>
                 {
                     b.Property<Guid>("Id")
@@ -337,6 +351,53 @@ namespace RadarPlural.Api.Migrations
                     b.ToTable("StoryAudits");
                 });
 
+            modelBuilder.Entity("RadarPlural.Api.StoryVideoAsset", b =>
+                {
+                    b.Property<Guid>("StoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AssetUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<byte[]>("Content")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("GeneratedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Transcript")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.HasKey("StoryId");
+
+                    b.ToTable("StoryVideoAssets", t =>
+                        {
+                            t.HasCheckConstraint("CK_StoryVideoAssets_ContentSize", "\"Content\" IS NULL OR octet_length(\"Content\") <= 3145728");
+
+                            t.HasCheckConstraint("CK_StoryVideoAssets_Duration", "\"DurationSeconds\" IS NULL OR \"DurationSeconds\" > 0");
+
+                            t.HasCheckConstraint("CK_StoryVideoAssets_ReadyContent", "\"Status\" <> 'ready' OR \"Content\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_StoryVideoAssets_ReadyUrl", "\"Status\" <> 'ready' OR \"AssetUrl\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_StoryVideoAssets_Status", "\"Status\" IN ('queued', 'processing', 'ready', 'failed')");
+                        });
+                });
+
             modelBuilder.Entity("RadarPlural.Api.UsageMonth", b =>
                 {
                     b.Property<Guid>("MemberId")
@@ -394,6 +455,15 @@ namespace RadarPlural.Api.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("RadarPlural.Api.MemberInterest", b =>
+                {
+                    b.HasOne("RadarPlural.Api.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RadarPlural.Api.Report", b =>
                 {
                     b.HasOne("RadarPlural.Api.Post", null)
@@ -413,6 +483,15 @@ namespace RadarPlural.Api.Migrations
                 });
 
             modelBuilder.Entity("RadarPlural.Api.StoryAudit", b =>
+                {
+                    b.HasOne("RadarPlural.Api.Story", null)
+                        .WithMany()
+                        .HasForeignKey("StoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RadarPlural.Api.StoryVideoAsset", b =>
                 {
                     b.HasOne("RadarPlural.Api.Story", null)
                         .WithMany()

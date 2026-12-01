@@ -8,11 +8,13 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options),
 {
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<Member> Members => Set<Member>();
+    public DbSet<MemberInterest> MemberInterests => Set<MemberInterest>();
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<SavedPost> Saved => Set<SavedPost>();
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<FeedItem> FeedItems => Set<FeedItem>();
     public DbSet<Story> Stories => Set<Story>();
+    public DbSet<StoryVideoAsset> StoryVideoAssets => Set<StoryVideoAsset>();
     public DbSet<UsageMonth> UsageMonths => Set<UsageMonth>();
     public DbSet<StoryAudit> StoryAudits => Set<StoryAudit>();
     public DbSet<UsageReservation> UsageReservations => Set<UsageReservation>();
@@ -20,6 +22,29 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options),
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<Member>().HasIndex(x => x.Email).IsUnique();
+        b.Entity<MemberInterest>(e =>
+        {
+            e.HasKey(x => new { x.MemberId, x.Topic });
+            e.Property(x => x.Topic).HasMaxLength(60);
+            e.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<StoryVideoAsset>(e =>
+        {
+            e.HasKey(x => x.StoryId);
+            e.Property(x => x.Status).HasMaxLength(16);
+            e.Property(x => x.AssetUrl).HasMaxLength(2048);
+            e.Property(x => x.Transcript).HasMaxLength(4000);
+            e.Property(x => x.ContentType).HasMaxLength(100);
+            e.HasOne<Story>().WithMany().HasForeignKey(x => x.StoryId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_StoryVideoAssets_Status", "\"Status\" IN ('queued', 'processing', 'ready', 'failed')");
+                t.HasCheckConstraint("CK_StoryVideoAssets_ReadyUrl", "\"Status\" <> 'ready' OR \"AssetUrl\" IS NOT NULL");
+                t.HasCheckConstraint("CK_StoryVideoAssets_ReadyContent", "\"Status\" <> 'ready' OR \"Content\" IS NOT NULL");
+                t.HasCheckConstraint("CK_StoryVideoAssets_ContentSize", "\"Content\" IS NULL OR octet_length(\"Content\") <= 3145728");
+                t.HasCheckConstraint("CK_StoryVideoAssets_Duration", "\"DurationSeconds\" IS NULL OR \"DurationSeconds\" > 0");
+            });
+        });
         b.Entity<SavedPost>().HasKey(x => new { x.MemberId, x.PostId });
         b.Entity<SavedPost>().HasOne<Post>().WithMany().HasForeignKey(x => x.PostId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Report>().HasOne<Post>().WithMany().HasForeignKey(x => x.PostId).OnDelete(DeleteBehavior.Cascade);
@@ -111,6 +136,27 @@ public class Member
         set;
     }
 }
+
+public sealed class MemberInterest
+{
+    public Guid MemberId { get; set; }
+    public string Topic { get; set; } = "";
+}
+
+public sealed class StoryVideoAsset
+{
+    public Guid StoryId { get; set; }
+    public string Status { get; set; } = "queued";
+    public string? AssetUrl { get; set; }
+    public string? ContentType { get; set; }
+    public byte[]? Content { get; set; }
+    public int? DurationSeconds { get; set; }
+    public string? Transcript { get; set; }
+    public DateTimeOffset? GeneratedAt { get; set; }
+}
+
+public sealed record StoryVideoSummary(Guid StoryId, string Status, string? AssetUrl, string? ContentType, int? DurationSeconds, string? Transcript, DateTimeOffset? GeneratedAt);
+
 public class Post
 {
     public Guid Id
@@ -269,6 +315,8 @@ public record RegisterInput(string Email, string Password, string DisplayName);
 public record LoginInput(string Email, string Password);
 
 public record PostInput(string Url, string Title, string Topic, string Type, string? Comment);
+
+public record InterestInput(string?[]? Topics);
 
 public record ReportInput(string Reason);
 

@@ -4,6 +4,7 @@ using RadarPlural.Api;
 using RadarPlural.Ingestion;
 using RadarPlural.Infrastructure;
 using RadarPlural.Pipeline;
+using RadarPlural.Worker;
 
 // Coletor de notícias: roda uma vez, percorre as fontes aprovadas e termina.
 // Agendado pelo GitHub Actions (.github/workflows/ingestao.yml); pode rodar à mão:
@@ -14,6 +15,7 @@ using RadarPlural.Pipeline;
 // Modo etapa (docs/decisoes/0004): processa histórias de uma etapa do pipeline. Pode rodar em N réplicas ao mesmo tempo.
 //   dotnet run --project backend/RadarPlural.Worker -- --etapa auditoria [--lote 10] [--continuo]
 
+if (args.Contains("--gerar-videos")) return await RunVideoBatchAsync();
 if (ArgValue("--etapa") is { } stageName) return await RunStageAsync(stageName);
 
 var dryRun = args.Contains("--dry-run");
@@ -194,6 +196,35 @@ async Task<int> RunStageAsync(string name)
     } while (continuous && !stop.IsCancellationRequested);
     Log($"FIM  etapa {stage.Name} ({workerId})");
     return 0;
+}
+
+async Task<int> RunVideoBatchAsync()
+{
+    var connection = Environment.GetEnvironmentVariable("ConnectionStrings__Default");
+    if (string.IsNullOrWhiteSpace(connection))
+    {
+        Log("ERRO defina ConnectionStrings__Default para gerar vídeos.");
+        return 2;
+    }
+    var batch = 4;
+    if (ArgValue("--lote") is { } loteArg && (!int.TryParse(loteArg, out batch) || batch is < 1 or > 100))
+    {
+        Log($"ERRO --lote deve ser um número de 1 a 100 (recebido: '{loteArg}').");
+        return 2;
+    }
+
+    await using var db = NpgsqlDataSource.Create(DatabaseUrl.ToNpgsql(connection));
+    using var shutdown = new CancellationTokenSource(TimeSpan.FromMinutes(50));
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; shutdown.Cancel(); };
+    var root = new DirectoryInfo(AppContext.BaseDirectory);
+    while (root.Parent is not null && !File.Exists(Path.Combine(root.FullName, "video", "package.json")))
+        root = root.Parent;
+    if (!File.Exists(Path.Combine(root.FullName, "video", "package.json")))
+    {
+        Log("ERRO raiz do repositório não encontrada (video/package.json).");
+        return 4;
+    }
+    return await new StoryVideoBatch(db, root.FullName).RunAsync(batch, shutdown.Token);
 }
 
 string? ArgValue(string name)

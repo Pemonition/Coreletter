@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { composicao, escapar, foiEditada, roteiroDeComparacao, tempos, validarRoteiro } from "./lib.mjs";
+import { composicao, escapar, foiEditada, roteiroDeComparacao, roteiroDeHistoria, tempos, validarRoteiro } from "./lib.mjs";
 
 const base = () => ({
   versao: 1,
@@ -116,6 +116,29 @@ test("roteiro a partir de uma comparação (contrato v1) usa os nomes dos veícu
   assert.deepEqual(comp.afirmacoes[0].fontes, ["Tecnoblog", "TecMundo"]);
   assert.deepEqual(comp.afirmacoes[1].fontes, ["Tecnoblog"]);
   assert.match(r.cenas.at(-1).texto, /simulada/);
+});
+
+test("roteiro visual de história usa manchetes distintas e escapa texto externo", () => {
+  const roteiro = roteiroDeHistoria({
+    storyId: "11111111-1111-1111-1111-111111111111",
+    title: "  Notícia   <sobre ciência>  ",
+    sources: [
+      { sourceId: "fonte-a", sourceName: "Jornal A", title: "Título A" },
+      { sourceId: "fonte-a", sourceName: "Jornal A duplicado", title: "Duplicado" },
+      { sourceId: "fonte-b", sourceName: "Jornal B", title: "Título B" },
+    ],
+  });
+  assert.equal(roteiro.id, "story-11111111111111111111111111111111");
+  assert.deepEqual(validarRoteiro(roteiro), []);
+  assert.match(roteiro.cenas[1].texto, /2 fontes/);
+  const html = composicao(roteiro);
+  assert.doesNotMatch(html, /<sobre ciência>/);
+  assert.match(html, /&lt;sobre ciência&gt;/);
+  assert.match(html, /Jornal B: Título B/);
+});
+
+test("roteiro visual recusa história com fonte única", () => {
+  assert.throws(() => roteiroDeHistoria({ sources: [{ sourceId: "a", sourceName: "Jornal A" }] }), /duas fontes distintas/);
 });
 
 test("GSAP vem de arquivo local (com CDN o hyperframes check não acha a timeline)", async () => {

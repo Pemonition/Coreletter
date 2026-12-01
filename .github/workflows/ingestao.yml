@@ -13,12 +13,19 @@ concurrency:
 jobs:
   coletar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - name: Instalar gerador de vídeos
+        run: npm ci --prefix video --ignore-scripts
       - name: Coletar
         env:
           # Settings → Secrets and variables → Actions → INGESTAO_DATABASE_URL
@@ -30,4 +37,14 @@ jobs:
             dotnet run -c Release --project backend/RadarPlural.Worker -- --dry-run
           else
             dotnet run -c Release --project backend/RadarPlural.Worker
+          fi
+      - name: Gerar vídeos HyperFrames
+        env:
+          # A mesma conexão aprovada para ingestão; não imprimir nem salvar o segredo.
+          ConnectionStrings__Default: ${{ secrets.INGESTAO_DATABASE_URL }}
+        run: |
+          if [ -z "$ConnectionStrings__Default" ]; then
+            echo "::warning::INGESTAO_DATABASE_URL não configurado; geração de vídeos ignorada."
+          else
+            dotnet run -c Release --project backend/RadarPlural.Worker -- --gerar-videos --lote 4
           fi

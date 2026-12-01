@@ -170,6 +170,86 @@ public class ApiComparisonIntegrationTests(PostgresFixture pg)
     }
 
     [IntegrationFact]
+    public async Task PersonalizedFeedUsesOwnInterestsAndReturnsStoredVideoMetadata()
+    {
+        await ResetAsync();
+        var generalStory = await SeedCorroboratedStoryAsync("general");
+        var iaStory = await SeedCorroboratedStoryAsync("ia");
+        await pg.ExecAsync("UPDATE \"Stories\" SET \"Topic\" = 'ia' WHERE \"Id\" = $1", iaStory);
+        await pg.ExecAsync("UPDATE \"FeedItems\" SET \"Topic\" = 'ia' WHERE \"StoryId\" = $1", iaStory);
+
+        await using var api = await ApiServer.StartAsync(ApiConnectionString());
+        using var client = api.CreateClient();
+
+        var catalog = await client.GetAsync("/api/topics");
+        Assert.Equal(HttpStatusCode.OK, catalog.StatusCode);
+        using (var body = JsonDocument.Parse(await catalog.Content.ReadAsStringAsync()))
+            Assert.Contains(body.RootElement.GetProperty("items").EnumerateArray(), item => item.GetProperty("id").GetString() == "ia");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me/interests")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me/feed")).StatusCode);
+
+        var register = await client.PostAsJsonAsync("/api/auth/register", new
+        {
+            email = $"feed-{Guid.NewGuid():N}@example.invalid",
+            password = "SenhaDeTeste123!",
+            displayName = "Feed Teste"
+        });
+        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
+
+        using (var empty = JsonDocument.Parse(await (await client.GetAsync("/api/me/interests")).Content.ReadAsStringAsync()))
+            Assert.Empty(empty.RootElement.GetProperty("topics").EnumerateArray());
+
+        var update = await client.PutAsJsonAsync("/api/me/interests", new { topics = new[] { " IA ", "ia" } });
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        using (var body = JsonDocument.Parse(await update.Content.ReadAsStringAsync()))
+        {
+            var topics = body.RootElement.GetProperty("topics").EnumerateArray().Select(x => x.GetString()).ToArray();
+            Assert.Equal(new string?[] { "ia" }, topics);
+        }
+
+        using (var feed = JsonDocument.Parse(await (await client.GetAsync("/api/me/feed")).Content.ReadAsStringAsync()))
+        {
+            Assert.Equal("interests", feed.RootElement.GetProperty("mode").GetString());
+            var items = feed.RootElement.GetProperty("items").EnumerateArray().ToArray();
+            var story = Assert.Single(items);
+            Assert.Equal(iaStory.ToString(), story.GetProperty("id").GetString());
+            Assert.Equal("not_generated", story.GetProperty("video").GetProperty("status").GetString());
+        }
+
+        var videoBytes = new byte[] { 0, 0, 0, 24, 102, 116, 121, 112 };
+        await pg.ExecAsync("""
+            INSERT INTO "StoryVideoAssets" ("StoryId", "Status", "AssetUrl", "ContentType", "Content", "DurationSeconds", "Transcript", "GeneratedAt")
+            VALUES ($1, 'ready', $2, 'video/mp4', $3, 24, 'Manchetes de teste', $4)
+            """, iaStory, $"/api/videos/{iaStory:D}", videoBytes, DateTimeOffset.UtcNow);
+
+        using (var feed = JsonDocument.Parse(await (await client.GetAsync("/api/me/feed")).Content.ReadAsStringAsync()))
+        {
+            var story = Assert.Single(feed.RootElement.GetProperty("items").EnumerateArray());
+            var video = story.GetProperty("video");
+            Assert.Equal("ready", video.GetProperty("status").GetString());
+            Assert.Equal($"/api/videos/{iaStory:D}", video.GetProperty("url").GetString());
+            Assert.Equal(24, video.GetProperty("durationSeconds").GetInt32());
+        }
+
+        var asset = await client.GetAsync($"/api/videos/{iaStory:D}");
+        Assert.Equal(HttpStatusCode.OK, asset.StatusCode);
+        Assert.Equal("video/mp4", asset.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(videoBytes, await asset.Content.ReadAsByteArrayAsync());
+
+        using var otherClient = api.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await otherClient.PostAsJsonAsync("/api/auth/register", new
+        {
+            email = $"feed-other-{Guid.NewGuid():N}@example.invalid",
+            password = "SenhaDeTeste123!",
+            displayName = "Outro Feed"
+        })).StatusCode);
+        using var otherFeed = JsonDocument.Parse(await (await otherClient.GetAsync("/api/me/feed")).Content.ReadAsStringAsync());
+        Assert.Equal("general", otherFeed.RootElement.GetProperty("mode").GetString());
+        Assert.Equal(2, otherFeed.RootElement.GetProperty("total").GetInt32());
+        Assert.Contains(otherFeed.RootElement.GetProperty("items").EnumerateArray(), item => item.GetProperty("id").GetString() == generalStory.ToString());
+    }
+
+    [IntegrationFact]
     public async Task BootstrappedAdminReceivesPlusPlanAndCanRunMoreThanThreeComparisons()
     {
         await ResetAsync();

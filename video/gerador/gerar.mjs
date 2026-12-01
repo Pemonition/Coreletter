@@ -7,7 +7,7 @@
 import { readFile, writeFile, mkdir, copyFile, readdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { composicao, foiEditada, roteiroDeComparacao, validarRoteiro } from "./lib.mjs";
+import { composicao, foiEditada, roteiroDeComparacao, roteiroDeHistoria, validarRoteiro } from "./lib.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raizVideo = resolve(aqui, "..");
@@ -17,7 +17,18 @@ const valor = (nome) => (args.includes(nome) ? args[args.indexOf(nome) + 1] : un
 async function main() {
   let roteiro;
   const deComparacao = valor("--de-comparacao");
-  if (deComparacao) {
+  const deHistoria = valor("--de-historia");
+  if (deComparacao && deHistoria) {
+    console.error("Escolha --de-comparacao ou --de-historia, não os dois.");
+    return 2;
+  }
+  if (deHistoria) {
+    const historia = JSON.parse(await readFile(deHistoria, "utf8"));
+    roteiro = roteiroDeHistoria(historia, { id: valor("--id") });
+    const destino = join(raizVideo, "roteiros", `${roteiro.id}.json`);
+    await writeFile(destino, JSON.stringify(roteiro, null, 2) + "\n");
+    console.log(`roteiro visual: ${destino} (manchetes e nomes de fontes; sem narração factual)`);
+  } else if (deComparacao) {
     const json = JSON.parse(await readFile(deComparacao, "utf8"));
     roteiro = roteiroDeComparacao(json.comparison ?? json, { id: valor("--id") });
     const destino = join(raizVideo, "roteiros", `${roteiro.id}.json`);
