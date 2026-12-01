@@ -1,3 +1,4 @@
+import { NewsIllustration } from '../news-illustration';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api, Auth, Comparison, Status, StoryDto, ago } from './core';
@@ -10,10 +11,11 @@ const ST: Record<Status, { icon: string; label: string; cls: string }> = {
 };
 
 @Component({
-  selector: 'app-story', standalone: true,
+  selector: 'app-story', standalone: true, imports: [NewsIllustration],
   host: { '[class]': 'cls()' },
   template: `
   <article class="bg-surface border border-line rounded-card shadow-card p-4 sm:p-6">
+    <app-news-illustration [topic]="s().topic" [title]="s().title" />
     <div class="flex items-center gap-3 text-sm text-muted">
       <span class="flex -space-x-2">
         @for (r of rows().slice(0, 6); track r[0]) {
