@@ -30,17 +30,20 @@ roteiros/<id>.json  ──►  gerador/gerar.mjs  ──►  composicoes/<id>/in
 
 ### Feed de histórias
 
-O Worker gera vídeos verticais automaticamente depois da coleta no workflow `ingestao.yml`. Ele seleciona histórias publicadas nas últimas 72 horas com ao menos duas fontes, cria uma composição de 16 segundos com manchetes e nomes dos veículos e renderiza com HyperFrames em Docker (`draft`, 24 fps, modo de pouca memória). A primeira execução do runner pode levar mais tempo para montar a imagem Docker.
+O Worker gera vídeos verticais depois da coleta no workflow `ingestao.yml`. Seleciona histórias das últimas 72 horas com ao menos duas fontes, aproveita até três resumos curtos já presentes nos feeds RSS permitidos, mostra os trechos e nomes dos veículos na tela e disponibiliza a transcrição no feed. A narração usa Kokoro TTS local em português brasileiro (`pm_alex`), sem chamada a API paga ou envio do texto a um provedor externo. O modelo e o voice pack do Kokoro são Apache 2.0; `kokoro-onnx` é MIT. As versões e referências estão registradas em `docs/decisoes/0005-narracao-e-ilustracoes.md`.
 
-Os MP4 de até 3 MiB são gravados em `StoryVideoAssets.Content` no PostgreSQL atual, servidos por `/api/videos/{storyId}` e removidos após 72 horas. O feed autenticado só anuncia URL quando o asset está pronto. Para executar manualmente:
+Os visuais são ilustrações vetoriais abstratas originais do Coreletter. O Worker não baixa fotos nem miniaturas das matérias, e não gera imagens para imitar a fotografia original. Não há música de fundo; a trilha contém apenas a voz licenciada. A duração segue o áudio sintetizado, com `draft`, 24 fps e pouca memória.
+
+Os MP4 de até 3 MiB são gravados em `StoryVideoAssets.Content` no PostgreSQL atual, servidos por `/api/videos/{storyId}` e removidos após 72 horas. O feed autenticado só anuncia URL quando o asset está pronto. Para renderizar vídeos de histórias localmente, é preciso Python 3.12 e os pacotes fixados em `video/requirements-tts.txt`; o primeiro TTS baixa e mantém em cache os pesos locais do Kokoro. Para executar manualmente:
 
 ```powershell
 npm ci --prefix video --ignore-scripts
+python -m pip install -r video/requirements-tts.txt
 $env:ConnectionStrings__Default = '<URL PostgreSQL aprovada>'
 dotnet run -c Release --project backend/RadarPlural.Worker -- --gerar-videos --lote 4
 ```
 
-O vídeo apresenta manchetes agrupadas, sem narração nem afirmações factuais geradas. A retenção curta limita o uso de armazenamento do banco existente; não é uma biblioteca permanente de vídeos.
+Os resumos são excertos curtos entregues pelos próprios feeds, identificados por veículo; não se tenta reproduzir o texto completo das matérias. Se uma história não tiver resumo, o roteiro usa a manchete atribuída. A retenção curta limita o uso de armazenamento do banco existente; não é uma biblioteca permanente de vídeos.
 
 - **`gerador/lib.mjs`:**
   - `validarRoteiro` lista todos os erros de uma vez (limites de texto, tipos de cena, duração total até 3 min);
@@ -128,10 +131,4 @@ Também roda na CI (job `video`).
 
 ## Próximos passos
 
-Estes são sugestões. Quem pegar, melhore à vontade e registre na issue #20.
-
-- [ ] **Narração:** voz gerada (ElevenLabs, ou a voz da própria equipe) + legenda queimada. O HyperFrames aceita `<audio id="..." data-start>`.
-- [ ] **Adaptador no pipeline:** etapa `video` do Worker (`--etapa video`) que lê o roteiro (#19), chama o gerador e grava o caminho do MP4. Porta `IGeradorVideo` em `RadarPlural.Pipeline/Ports.cs`.
-- [ ] **Cenas novas:** gráfico de cobertura por veículo, captura de tela do produto (tutoriais), logos dos veículos (conferir direito de uso).
-- [ ] **Vertical 1080x1920** revisado para Reels/Shorts (o gerador já aceita, falta ajuste fino de layout).
-- [ ] **Abertura do TCC:** roteiro próprio, de 20 a 30 s, com o nome do grupo e dos integrantes.
+Narração local, transcrição acessível no feed, Worker e retenção de 72 horas estão implementados na integração em revisão. Para evoluir depois da aprovação, mantenha a geração em lote limitada e revise a legibilidade das cenas verticais em dispositivos pequenos. Imagens continuam sendo arte abstrata original; não reutilizar nem imitar fotografias das matérias.

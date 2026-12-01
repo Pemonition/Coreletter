@@ -24,8 +24,21 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: video/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: video/requirements-tts.txt
+      - name: Preparar TTS local licenciado
+        run: python -m pip install -r video/requirements-tts.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/hyperframes/tts
+          key: kokoro-v1-pt-br-pm-alex
       - name: Instalar gerador de vídeos
         run: npm ci --prefix video --ignore-scripts
+      - name: Desativar telemetria do renderizador
+        run: node video/node_modules/hyperframes/bin/hyperframes.mjs telemetry disable
       - name: Coletar
         env:
           # Settings → Secrets and variables → Actions → INGESTAO_DATABASE_URL
