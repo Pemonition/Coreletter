@@ -522,6 +522,9 @@ app.MapPut("/api/moderation/posts/{id:guid}/hide", async (Guid id, AppDb db) =>
     return Results.NoContent();
 }).RequireAuthorization(p => p.RequireRole("admin"));
 
+app.MapFallback("/api/{**path}", () => Results.NotFound(new { error = "Endpoint não encontrado." }));
+app.MapFallbackToFile("index.html");
+
 app.Run();
 
 static Guid Id(HttpContext ctx) => Guid.Parse(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
