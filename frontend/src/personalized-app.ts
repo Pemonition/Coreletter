@@ -1,6 +1,7 @@
-import { NewsIllustration } from './news-illustration';
-import { Component, effect, inject, signal } from "@angular/core";
-import { Auth } from "./app/core";
+import { TopicIcon } from './topic-icon';
+import { Component, ElementRef, effect, inject, signal, untracked, viewChild } from "@angular/core";
+import { Router } from "@angular/router";
+import { Auth, VideoPlayer } from "./app/core";
 
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -87,17 +88,21 @@ interface Report {
 @Component({
   selector: "app-personalized",
   standalone: true,
-  imports: [CommonModule, FormsModule, ComparisonPanel, NewsIllustration],
+  imports: [CommonModule, FormsModule, ComparisonPanel, TopicIcon],
   templateUrl: "./app.html",
   styleUrls: ["./personalized-styles.css"],
 })
 export class PersonalizedApp {
-  user = signal<User | null>(null);
-  // Sessão compartilhada com o cabeçalho principal: o "Sair" de lá limpa esta tela, e entrar aqui atualiza o nome lá.
   private auth = inject(Auth);
-  private syncLogout = effect(() => {
-    if (this.auth.user() === null && this.user()) this.resetAfterLogout();
-  });
+  private router = inject(Router);
+  private video = inject(VideoPlayer);
+  // Sessão única do app: o cabeçalho global (Entrar/Sair) e esta tela leem o mesmo estado.
+  user = this.auth.user;
+  results = viewChild<ElementRef<HTMLElement>>("results");
+  // View cujos dados estão na tela agora. Enquanto for diferente de `view`, mostramos o esqueleto;
+  // se for a mesma (filtro/paginação), mantemos o conteúdo antigo na tela até o novo chegar (sem piscar).
+  dataView = signal("");
+  private request = 0;
   posts = signal<Post[]>([]);
   reports = signal<Report[]>([]);
   stories = signal<Story[]>([]);
@@ -111,13 +116,8 @@ export class PersonalizedApp {
   busy = signal(false);
   error = signal("");
   notice = signal("");
-  authOpen = false;
-  register = false;
   shareOpen = false;
   view = "stories";
-  email = "";
-  password = "";
-  displayName = "";
   topic = "";
   storyTopic = "";
   storyTopics = [
@@ -142,6 +142,18 @@ export class PersonalizedApp {
   };
   constructor() {
     void this.init();
+    // Se a pessoa sair pelo cabeçalho global enquanto está numa aba que exige login, volta para a aba pública.
+    effect(() => {
+      const user = this.user();
+      untracked(() => {
+        if (!user && ["personalized", "interests", "moderation", "saved"].includes(this.view)) {
+          this.view = "stories";
+          this.page = 1;
+          this.personalizedFeed.set(null);
+          void this.load();
+        }
+      });
+    });
   }
   async api<T>(path: string, init: RequestInit = {}): Promise<T> {
     let response: Response;
@@ -171,9 +183,7 @@ export class PersonalizedApp {
     return response.status === 204 ? (undefined as T) : response.json();
   }
   async init() {
-    try {
-      this.user.set(await this.api<User>("/auth/me"));
-    } catch {}
+    await this.auth.ready;
     if (this.user()) {
       try {
         await this.loadInterestOptions();
@@ -192,119 +202,107 @@ export class PersonalizedApp {
     this.topicOptions.set(catalog.items);
     this.selectedTopics = interests.topics;
   }
-  async load() {
+  isReady() {
+    return this.dataView() === this.view;
+  }
+  async load(opts: { scroll?: boolean } = {}) {
+    const id = ++this.request;
+    const view = this.view;
+    const box = this.results()?.nativeElement;
+    // Trava a altura atual da área de resultados durante o carregamento: a página não encolhe,
+    // então a barra de rolagem e a posição de rolagem não "piscam" nem voltam ao topo.
+    if (box && this.isReady()) box.style.minHeight = box.offsetHeight + "px";
     this.loading.set(true);
     this.error.set("");
     try {
-
-      if (this.view === "stories") {
-  const params = new URLSearchParams({
-    minSources: "2",
-    page: String(this.page),
-    pageSize: String(this.pageSize),
-  });
-  if (this.storyTopic) params.set("topic", this.storyTopic);
-
-  const result = await this.api<{ items: Story[]; total: number }>("/stories?" + params);
-
-  this.stories.set(result.items);
-  this.total = result.total;
-  if (this.user()) void this.loadUsage();
-  return;
-}
-      if (this.view === "moderation") {
-        this.reports.set(await this.api<Report[]>("/moderation/reports"));
-        return;
-      }
-      if (this.view === "interests") {
-        await this.loadInterestOptions();
-        return;
-      }
-      if (this.view === "personalized") {
-        const params = new URLSearchParams({
-          page: String(this.page),
-          pageSize: String(this.pageSize),
-        });
-        this.personalizedFeed.set(
-          await this.api<PersonalizedFeed>("/me/feed?" + params),
-        );
-        return;
-      }
-      const path =
-        this.view === "saved"
-          ? "/posts/saved"
-          : "/posts?" +
-            new URLSearchParams({
-              page: String(this.page),
-              pageSize: String(this.pageSize),
-              topic: this.topic,
-              type: this.type,
-            });
-      const result = await this.api<{ items: Post[]; total: number }>(path);
-      this.posts.set(result.items);
-      this.total = result.total;
+      await this.fetchView(view, id);
+      if (id !== this.request) return;
+      this.dataView.set(view);
     } catch (e) {
+      if (id !== this.request) return;
       this.fail(e);
+      // Mesmo com erro, deixa a tela renderizar a aba (com a mensagem de erro) em vez de esqueleto eterno.
+      this.dataView.set(view);
     } finally {
-      this.loading.set(false);
+      if (id === this.request) {
+        this.loading.set(false);
+        const release = () => {
+          if (box) box.style.minHeight = "";
+          if (opts.scroll) this.scrollToResults();
+        };
+        requestAnimationFrame(() => requestAnimationFrame(release));
+      }
     }
+  }
+  private scrollToResults() {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.results()?.nativeElement.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  }
+  private async fetchView(view: string, id: number) {
+    if (view === "stories") {
+      const params = new URLSearchParams({
+        minSources: "2",
+        page: String(this.page),
+        pageSize: String(this.pageSize),
+      });
+      if (this.storyTopic) params.set("topic", this.storyTopic);
+      const result = await this.api<{ items: Story[]; total: number }>("/stories?" + params);
+      if (id !== this.request) return;
+      this.stories.set(result.items);
+      this.total = result.total;
+      if (this.user()) void this.loadUsage();
+      return;
+    }
+    if (view === "moderation") {
+      const reports = await this.api<Report[]>("/moderation/reports");
+      if (id === this.request) this.reports.set(reports);
+      return;
+    }
+    if (view === "interests") {
+      await this.loadInterestOptions();
+      return;
+    }
+    if (view === "personalized") {
+      const params = new URLSearchParams({
+        page: String(this.page),
+        pageSize: String(this.pageSize),
+      });
+      const feed = await this.api<PersonalizedFeed>("/me/feed?" + params);
+      if (id === this.request) this.personalizedFeed.set(feed);
+      return;
+    }
+    const path =
+      view === "saved"
+        ? "/posts/saved"
+        : "/posts?" +
+          new URLSearchParams({
+            page: String(this.page),
+            pageSize: String(this.pageSize),
+            topic: this.topic,
+            type: this.type,
+          });
+    const result = await this.api<{ items: Post[]; total: number }>(path);
+    if (id !== this.request) return;
+    this.posts.set(result.items);
+    this.total = result.total;
   }
   fail(e: unknown) {
     this.error.set(
       e instanceof Error ? e.message : "Ocorreu um erro inesperado.",
     );
   }
-  async authenticate() {
-    this.busy.set(true);
-    this.error.set("");
-    try {
-      const wasRegistering = this.register;
-      this.user.set(
-        await this.api<User>(
-          "/auth/" + (this.register ? "register" : "login"),
-          {
-            method: "POST",
-            body: JSON.stringify({
-              email: this.email,
-              password: this.password,
-              displayName: this.displayName,
-            }),
-          },
-        ),
-      );
-      this.password = "";
-      this.authOpen = false;
-      void this.auth.refresh();
-      await this.loadInterestOptions();
-      this.view = wasRegistering || !this.selectedTopics.length ? "interests" : "personalized";
-      this.page = 1;
-      this.notice.set(
-        this.view === "interests"
-          ? "Conta pronta. Escolha alguns temas para montar seu feed."
-          : "Bem-vindo de volta ao seu feed.",
-      );
-      await this.load();
-    } catch (e) {
-      this.fail(e);
-    } finally {
-      this.busy.set(false);
-    }
+  // Login/cadastro vivem numa única tela (/entrar); aqui só encaminhamos.
+  askLogin() {
+    void this.router.navigateByUrl("/entrar");
   }
-  async logout() {
-    try {
-      await this.api("/auth/logout", { method: "POST" });
-      await this.auth.refresh();
-      await this.resetAfterLogout();
-    } catch (e) {
-      this.fail(e);
-    }
-  }
-  private async resetAfterLogout() {
-    this.user.set(null);
-    this.view = "feed";
-    this.personalizedFeed.set(null);
-    this.usage.set(null);
-    await this.load();
+  openVideo(item: PersonalizedStory) {
+    if (!item.video.url) return;
+    this.video.open({
+      title: item.title,
+      url: item.video.url,
+      durationSeconds: item.video.durationSeconds,
+      transcript: item.video.transcript,
+    });
   }
   async loadUsage() {
     try {
@@ -332,8 +330,7 @@ export class PersonalizedApp {
       } catch {}
       if (!comparison) {
         if (!this.user()) {
-          this.authOpen = true;
-          this.notice.set("Entre na sua conta para pedir uma comparação.");
+          this.askLogin();
           return;
         }
         const result = await this.api<{ comparison: Comparison; usage: { units: number; fromCache: boolean } }>("/comparisons", {
@@ -355,7 +352,7 @@ export class PersonalizedApp {
 
   select(view: string) {
     if (!["feed", "stories"].includes(view) && !this.user()) {
-      this.authOpen = true;
+      this.askLogin();
       return;
     }
     this.view = view;
@@ -396,11 +393,11 @@ export class PersonalizedApp {
   }
   move(delta: number) {
     this.page += delta;
-    void this.load();
+    void this.load({ scroll: true });
   }
   share() {
     if (!this.user()) {
-      this.authOpen = true;
+      this.askLogin();
       return;
     }
     this.shareOpen = true;
@@ -434,7 +431,7 @@ export class PersonalizedApp {
   }
   async save(post: Post) {
     if (!this.user()) {
-      this.authOpen = true;
+      this.askLogin();
       return;
     }
     try {
@@ -463,7 +460,7 @@ export class PersonalizedApp {
   }
   async report(post: Post) {
     if (!this.user()) {
-      this.authOpen = true;
+      this.askLogin();
       return;
     }
     const reason = prompt(

@@ -2,14 +2,15 @@ import { Component, inject } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { Auth, Theme, Saved } from './core';
 import { Look } from './look';
+import { VideoModal } from './video-modal';
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [RouterOutlet, RouterLink, RouterLinkActive, Look],
+  selector: 'app-root', standalone: true, imports: [RouterOutlet, RouterLink, RouterLinkActive, Look, VideoModal],
   template: `
   <div class="shell min-h-screen bg-paper text-ink">
     <header class="sticky top-0 z-30 bg-paper border-b border-line pt-[env(safe-area-inset-top)]">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-wrap items-center gap-x-5">
-        <a routerLink="/" class="order-1 py-3 font-serif text-xl sm:text-2xl font-bold tracking-tight">Coreletter</a>
+        <a routerLink="/" class="order-1 py-3 font-serif text-xl sm:text-2xl font-bold tracking-tight"><span class="grad-text">Coreletter</span></a>
         <div class="order-2 md:order-3 ml-auto flex items-center gap-2 text-sm">
           @if (auth.usage(); as u) { <span class="text-muted hidden lg:inline">{{ u.planName }}: {{ u.used }} de {{ u.quota }} comparações</span> }
           <button class="min-h-10 px-3 rounded-ctl border border-line" (click)="theme.open.set(true)">Aparência</button>
@@ -29,6 +30,7 @@ import { Look } from './look';
     <footer class="max-w-5xl mx-auto px-4 sm:px-6 pb-10 text-xs text-muted">Concordância entre veículos não prova que a informação é correta, e divergência não prova que alguém errou. O Coreletter mostra as fontes lado a lado; a conclusão é sua.</footer>
   </div>
   @if (theme.filter() === 'luz-azul') { <div class="fixed inset-0 z-50 pointer-events-none" style="background:rgba(245,158,11,.14)"></div> }
-  @if (theme.open()) { <app-look /> }`,
+  @if (theme.open()) { <app-look /> }
+  <app-video-modal />`,
 })
 export class App { auth = inject(Auth); theme = inject(Theme); saved = inject(Saved); }

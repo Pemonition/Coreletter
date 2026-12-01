@@ -14,6 +14,7 @@ import { FILTERS, THEMES, Theme } from './core';
       @for (x of themes; track x.id) {
         @if (!t.locked(x.id)) {
           <button (click)="pick(x.id)" [attr.aria-pressed]="t.active() === x.id" [class]="'text-left p-3 rounded-card border ' + (t.active() === x.id ? 'border-accent border-2' : 'border-line')">
+            @if (x.swatch) { <span class="block h-2 mb-2 rounded-full" aria-hidden="true" [style.background]="'linear-gradient(120deg,' + x.swatch.join(',') + ')'"></span> }
             <span class="font-semibold">{{ x.name }}</span>
             <span class="block text-sm text-muted">{{ x.desc }}</span>
           </button>
@@ -22,7 +23,7 @@ import { FILTERS, THEMES, Theme } from './core';
     </div>
     @if (!t.isPlus()) {
       <details class="mt-3 text-sm text-muted"><summary class="cursor-pointer min-h-11 flex items-center">Conhecer temas do Plus</summary>
-        <p>Jornal antigo, Editorial e Streaming fazem parte do Plus. Claro, escuro e acessibilidade continuam disponíveis no Free.</p>
+        <p>Jornal antigo, Editorial, Streaming e os temas com gradiente (Aurora, Oceano e Pôr do sol) fazem parte do Plus. Claro, escuro e acessibilidade continuam disponíveis no Free.</p>
         <a routerLink="/planos" (click)="close()" class="underline inline-block py-2">Comparar planos e limites</a>
       </details>
     }

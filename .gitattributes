@@ -1,0 +1,6 @@
+# Fim de linha LF no repositório (evita diffs gigantes vindos do Windows). Scripts .ps1 seguem o padrão.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.ico binary

@@ -5,7 +5,7 @@ import { Api, Auth, PlanDto } from './core';
 @Component({
   selector: 'app-plans', standalone: true, imports: [RouterLink],
   template: `
-  <h1 class="text-4xl font-bold">Planos</h1>
+  <h1 class="text-4xl font-bold"><span class="grad-text">Planos</span></h1>
   <p class="mt-2 text-muted max-w-xl">Ler o feed e ver comparações já feitas é grátis. O plano define quantas comparações novas você pede por mês e quais temas visuais pode usar.</p>
   <p class="mt-3 p-3 rounded-card border border-line text-sm">Demonstração acadêmica: sem cobrança ou contratação. As comparações atuais são simuladas por regras, sem verificação factual por IA.</p>
   @if (auth.usage(); as usage) { <p class="mt-3 text-sm" role="status">Seu plano: {{ usage.planName }} · {{ usage.used }} de {{ usage.quota }} comparações usadas neste mês.</p> }
