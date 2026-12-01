@@ -12,14 +12,20 @@ import { FILTERS, THEMES, Theme } from './core';
     <h3 class="mt-6 text-lg font-bold">Tema</h3>
     <div class="mt-2 grid gap-2">
       @for (x of themes; track x.id) {
-        <button (click)="pick(x.id)" [attr.aria-pressed]="t.active() === x.id" [class]="'text-left p-3 rounded-ctl border ' + (t.active() === x.id ? 'border-accent border-2' : 'border-line')">
-          <span class="font-semibold">{{ x.name }}</span>
-          @if (t.locked(x.id)) { <span class="ml-2 text-xs px-1.5 py-0.5 rounded bg-accent text-paper">Plus</span> }
-          <span class="block text-sm text-muted">{{ x.desc }}</span>
-        </button>
+        @if (!t.locked(x.id)) {
+          <button (click)="pick(x.id)" [attr.aria-pressed]="t.active() === x.id" [class]="'text-left p-3 rounded-card border ' + (t.active() === x.id ? 'border-accent border-2' : 'border-line')">
+            <span class="font-semibold">{{ x.name }}</span>
+            <span class="block text-sm text-muted">{{ x.desc }}</span>
+          </button>
+        }
       }
     </div>
-    @if (!t.isPlus()) { <p class="mt-2 text-sm text-muted">Os demais temas fazem parte do plano Plus. <a routerLink="/planos" (click)="close()" class="underline">Ver planos</a></p> }
+    @if (!t.isPlus()) {
+      <details class="mt-3 text-sm text-muted"><summary class="cursor-pointer min-h-11 flex items-center">Conhecer temas do Plus</summary>
+        <p>Jornal antigo, Editorial e Streaming fazem parte do Plus. Claro, escuro e acessibilidade continuam disponíveis no Free.</p>
+        <a routerLink="/planos" (click)="close()" class="underline inline-block py-2">Comparar planos e limites</a>
+      </details>
+    }
     <h3 class="mt-6 text-lg font-bold">Modo</h3>
     <div class="mt-2 flex gap-2">
       <button (click)="t.dark.set(false)" [attr.aria-pressed]="!t.dark()" [class]="btn(!t.dark())">Claro</button>

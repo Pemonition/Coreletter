@@ -7,6 +7,8 @@ import { Api, Auth, PlanDto } from './core';
   template: `
   <h1 class="text-4xl font-bold">Planos</h1>
   <p class="mt-2 text-muted max-w-xl">Ler o feed e ver comparações já feitas é grátis. O plano define quantas comparações novas você pede por mês e quais temas visuais pode usar.</p>
+  <p class="mt-3 p-3 rounded-card border border-line text-sm">Demonstração acadêmica: sem cobrança ou contratação. As comparações atuais são simuladas por regras, sem verificação factual por IA.</p>
+  @if (auth.usage(); as usage) { <p class="mt-3 text-sm" role="status">Seu plano: {{ usage.planName }} · {{ usage.used }} de {{ usage.quota }} comparações usadas neste mês.</p> }
   @if (err()) { <p class="mt-6 text-diff" role="alert">Não foi possível carregar os planos agora. Atualize a página.</p> }
   <div class="mt-8 grid sm:grid-cols-2 gap-6">
     @for (p of plans(); track p.id) {
@@ -14,7 +16,8 @@ import { Api, Auth, PlanDto } from './core';
         <h2 class="text-2xl font-bold">{{ p.name }}</h2>
         <p class="mt-2 font-serif text-3xl font-bold">{{ price(p.monthlyPrice) }}<span class="font-sans text-sm font-normal text-muted"> por mês</span></p>
         <ul class="mt-4 space-y-2 text-sm">
-          <li>{{ p.monthlyComparisons }} comparações novas por mês</li>
+          <li>{{ p.monthlyComparisons }} comparações novas por mês, com limite aplicado pelo servidor</li>
+          <li>Feed público, fontes e comparações já prontas sem consumir nova comparação</li>
           <li>{{ p.id === 'plus' ? 'Todos os temas visuais' : 'Apenas o tema padrão' }}</li>
           <li>Modo claro e escuro, e filtros de acessibilidade</li>
         </ul>

@@ -39,6 +39,7 @@ const ST: Record<Status, { icon: string; label: string; cls: string }> = {
     <button (click)="toggle()" [disabled]="busy()" [attr.aria-expanded]="!!c()" class="mt-4 w-full sm:w-auto min-h-11 px-4 rounded-ctl border border-ink text-sm font-medium disabled:opacity-50">
       {{ busy() ? 'Comparando…' : c() ? 'Fechar comparação' : 'Comparar o que cada veículo diz' }}
     </button>
+    @if (auth.usage(); as usage) { <p class="mt-2 text-xs text-muted">Nova comparação: usa 1 da quota mensal · {{ usage.used }}/{{ usage.quota }} usadas. Resultados já prontos podem ser lidos gratuitamente.</p> }
     @if (err()) { <p class="mt-3 text-sm text-diff" role="alert">{{ err() }}</p> }
     @if (c(); as c) {
       <section class="mt-5" aria-label="Comparação entre fontes">
@@ -71,7 +72,7 @@ const ST: Record<Status, { icon: string; label: string; cls: string }> = {
 export class StoryBlock {
   s = input.required<StoryDto>();
   big = input(false);
-  private api = inject(Api); private auth = inject(Auth); private router = inject(Router);
+  private api = inject(Api); auth = inject(Auth); private router = inject(Router);
   c = signal<Comparison | null>(null); busy = signal(false); err = signal('');
   // Agrupa por veículo: "3 veículos" e 3 linhas, mesmo quando um veículo publicou duas manchetes.
   rows = computed(() => {
