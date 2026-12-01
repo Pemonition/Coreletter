@@ -16,7 +16,7 @@ O vídeo "Por dentro do Coreletter" (`video/roteiros/tour-do-codigo.json`) usa e
 | 6 | Regra de rentabilidade (RN02) | `backend/RadarPlural.Domain/Billing/Plans.cs` |
 | 7 | Quota sem corrida (RN03) | `backend/RadarPlural.Infrastructure/PgUsageLedger.cs` |
 | 8 | Arquitetura limpa vigiada por teste | `backend/RadarPlural.Tests/ArchitectureTests.cs` |
-| 9 | A tela não cobra duas vezes | `frontend/src/main.ts` |
+| 9 | A tela não cobra duas vezes | `frontend/src/personalized-app.ts` |
 | 10 | Escala com teto de custo | `deploy/k8s/10-api.yaml` |
 | 11 | Este vídeo também é código | `video/gerador/lib.mjs` |
 
@@ -159,7 +159,7 @@ public void ApplicationLayerDependsOnlyOnTheDomain()
 
 Primeiro usa a comparação pública, que não gasta quota. Se precisar de uma nova, manda Idempotency-Key: clique duplo não cobra em dobro.
 
-`frontend/src/main.ts`, linhas 244–257:
+`frontend/src/personalized-app.ts`, linhas 317–330:
 
 ```ts
 try {

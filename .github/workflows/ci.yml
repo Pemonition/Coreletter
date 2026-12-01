@@ -132,10 +132,11 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://localhost:5080/ | grep -q "<app-root>"
+          curl --fail --silent http://localhost:5080/personalizado | grep -q "<app-root>"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:5080/api/nonexistent)" = "404"
       - name: Testar API no container
         shell: pwsh
         run: ./scripts/Test-Api.ps1
       - name: Logs do container
         if: always()
         run: docker logs coreletter || true
-

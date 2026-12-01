@@ -78,7 +78,7 @@
     {
       "titulo": "A tela não cobra duas vezes",
       "texto": "Primeiro usa a comparação pública, que não gasta quota. Se precisar de uma nova, manda Idempotency-Key: clique duplo não cobra em dobro.",
-      "arquivo": "frontend/src/main.ts",
+      "arquivo": "frontend/src/personalized-app.ts",
       "de": "/stories/${story.id}/comparison`)).comparison;",
       "antes": 1,
       "ate": "});",

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using Npgsql;
 using RadarPlural.Infrastructure;
@@ -6,13 +7,12 @@ using RadarPlural.Pipeline;
 
 namespace RadarPlural.Worker;
 
-// Renders one shared, deterministic vertical video per corroborated story. The composition contains
-// source headlines and names only; it does not claim to verify the underlying facts.
+// Renders one shared vertical video per corroborated story using attributed RSS snippets.
 public sealed class StoryVideoBatch(NpgsqlDataSource db, string repositoryRoot)
 {
     private const int MaxVideoBytes = 3 * 1024 * 1024;
     // The first Docker render on an ephemeral GitHub runner also builds the renderer image.
-    private static readonly TimeSpan ProcessTimeout = TimeSpan.FromMinutes(12);
+    private static readonly TimeSpan ProcessTimeout = TimeSpan.FromMinutes(20);
 
     public async Task<int> RunAsync(int batchSize, CancellationToken ct)
     {
@@ -69,20 +69,43 @@ public sealed class StoryVideoBatch(NpgsqlDataSource db, string repositoryRoot)
                 var temporary = Path.Combine(Path.GetTempPath(), $"coreletter-video-{storyId:N}");
                 Directory.CreateDirectory(temporary);
                 var inputPath = Path.Combine(temporary, "story.json");
+                var narrationPath = Path.Combine(temporary, "narration.txt");
+                var audioPath = Path.Combine(temporary, "narracao.wav");
                 var outputPath = Path.Combine(temporary, "story.mp4");
                 try
                 {
+                    var sources = story.Items.Take(3).Select(x => new
+                    {
+                        sourceId = x.SourceId,
+                        sourceName = x.SourceName,
+                        title = x.Title,
+                        summary = x.Summary
+                    }).ToArray();
+                    var narration = NewsVideoNarration.Build(sources.Select(x =>
+                        (x.sourceName, (string?)x.summary, x.title)));
                     var input = new
                     {
                         storyId = story.StoryId,
                         title = story.Items[0].Title,
-                        sources = story.Items.Select(x => new { sourceId = x.SourceId, sourceName = x.SourceName, title = x.Title }).ToArray()
+                        narration,
+                        sources
                     };
                     await File.WriteAllTextAsync(inputPath, JsonSerializer.Serialize(input), ct);
-                    await RunProcessAsync("node", [Path.Combine(videoRoot, "gerador", "gerar.mjs"), "--de-historia", inputPath, "--id", compositionId], repositoryRoot, ct);
+                    await File.WriteAllTextAsync(narrationPath, narration, ct);
+                    var hyperframes = Path.Combine(videoRoot, "node_modules", "hyperframes", "bin", "hyperframes.mjs");
+                    var ttsOutput = await RunProcessAsync("node", [hyperframes, "tts", narrationPath, "--voice", "pm_alex", "--speed", "0.95", "--output", audioPath, "--json"], videoRoot, ct);
+                    var ttsLine = ttsOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault(x => x.TrimStart().StartsWith('{'))
+                        ?? throw new InvalidOperationException("O HyperFrames não devolveu a duração da narração.");
+                    using var ttsResult = JsonDocument.Parse(ttsLine);
+                    if (!ttsResult.RootElement.GetProperty("ok").GetBoolean())
+                        throw new InvalidOperationException("A narração local não foi gerada.");
+                    var narrationDuration = ttsResult.RootElement.GetProperty("durationSeconds").GetDouble();
+                    var narrationDurationArg = narrationDuration.ToString("0.###", CultureInfo.InvariantCulture);
+                    await RunProcessAsync("node", [Path.Combine(videoRoot, "gerador", "gerar.mjs"), "--de-historia", inputPath,
+                        "--id", compositionId, "--audio", audioPath, "--audio-duration", narrationDurationArg], repositoryRoot, ct);
 
                     await RunProcessAsync("node", [
-                        Path.Combine(videoRoot, "node_modules", "hyperframes", "bin", "hyperframes.mjs"),
+                        hyperframes,
                         "render", "--docker", "--low-memory-mode",
                         "--quality", "draft", "--fps", "24", "--output", outputPath,
                         Path.Combine(videoRoot, "composicoes", compositionId)
@@ -91,8 +114,8 @@ public sealed class StoryVideoBatch(NpgsqlDataSource db, string repositoryRoot)
                     var content = await File.ReadAllBytesAsync(outputPath, ct);
                     if (content.Length == 0 || content.Length > MaxVideoBytes)
                         throw new InvalidOperationException($"O MP4 ficou fora do limite de {MaxVideoBytes} bytes.");
-                    var transcript = BuildTranscript(story.Items.Select(x => (x.SourceName, x.Title)));
-                    await SaveReadyAsync(storyId, content, transcript, ct);
+                    var videoDuration = Math.Max(10, (int)Math.Ceiling(narrationDuration));
+                    await SaveReadyAsync(storyId, content, narration, videoDuration, ct);
                     completed++;
                     Log($"VIDEO pronto: história {storyId:N}, {content.Length} bytes.");
                 }
@@ -140,18 +163,19 @@ public sealed class StoryVideoBatch(NpgsqlDataSource db, string repositoryRoot)
         return result is Guid;
     }
 
-    private async Task SaveReadyAsync(Guid storyId, byte[] content, string transcript, CancellationToken ct)
+    private async Task SaveReadyAsync(Guid storyId, byte[] content, string transcript, int durationSeconds, CancellationToken ct)
     {
         await using var command = db.CreateCommand("""
             UPDATE "StoryVideoAssets"
             SET "Status" = 'ready', "AssetUrl" = $2, "ContentType" = 'video/mp4', "Content" = $3,
-                "DurationSeconds" = 16, "Transcript" = $4, "GeneratedAt" = now()
+                "DurationSeconds" = $5, "Transcript" = $4, "GeneratedAt" = now()
             WHERE "StoryId" = $1 AND "Status" = 'processing'
             """);
         command.Parameters.AddWithValue(storyId);
         command.Parameters.AddWithValue($"/api/videos/{storyId:D}");
         command.Parameters.AddWithValue(content);
         command.Parameters.AddWithValue(transcript);
+        command.Parameters.AddWithValue(durationSeconds);
         if (await command.ExecuteNonQueryAsync(ct) != 1)
             throw new InvalidOperationException("A reserva do vídeo expirou durante a renderização.");
     }
@@ -168,10 +192,7 @@ public sealed class StoryVideoBatch(NpgsqlDataSource db, string repositoryRoot)
         await command.ExecuteNonQueryAsync(ct);
     }
 
-    private static string BuildTranscript(IEnumerable<(string SourceName, string Title)> sources) =>
-        string.Join(Environment.NewLine, sources.Take(4).Select(x => $"{x.SourceName}: {x.Title}"));
-
-    private static async Task RunProcessAsync(string fileName, IEnumerable<string> args, string workingDirectory, CancellationToken ct)
+    private static async Task<string> RunProcessAsync(string fileName, IEnumerable<string> args, string workingDirectory, CancellationToken ct)
     {
         var start = new ProcessStartInfo(fileName) { WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
         foreach (var arg in args) start.ArgumentList.Add(arg);
@@ -197,6 +218,7 @@ public sealed class StoryVideoBatch(NpgsqlDataSource db, string repositoryRoot)
             var detail = string.Join(" ", (outText + " " + errorText).Split('\n', StringSplitOptions.RemoveEmptyEntries).TakeLast(3)).Trim();
             throw new InvalidOperationException($"{Path.GetFileName(fileName)} saiu com código {process.ExitCode}: {detail}");
         }
+        return outText;
     }
 
     private static void Log(string message) => Console.WriteLine($"[{DateTimeOffset.UtcNow:O}] {message}");

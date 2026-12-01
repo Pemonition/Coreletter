@@ -13,7 +13,9 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.json",
             "index": "src/index.html",
-            "styles": ["src/styles.css"],
+            "styles": [
+              "src/styles.css"
+            ],
             "outputPath": "dist/radarplural"
           },
           "configurations": {
@@ -25,16 +27,26 @@
                   "maximumError": "1MB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "optimization": {
+                "styles": true,
+                "scripts": true,
+                "fonts": false
+              }
             },
-            "development": { "optimization": false, "sourceMap": true }
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
           },
           "defaultConfiguration": "production"
         },
         "serve": {
           "builder": "@angular/build:dev-server",
           "configurations": {
-            "development": { "buildTarget": "radarplural:build:development" }
+            "development": {
+              "buildTarget": "radarplural:build:development"
+            }
           },
           "defaultConfiguration": "development"
         }
