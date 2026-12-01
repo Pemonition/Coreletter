@@ -4,11 +4,13 @@
 
 - Base conferida: `origin/main` em `51b2be1`; a PR #60 já está integrada. A tela inicial da main é “Histórias e fontes”; o feed da comunidade continua em aba separada.
 - Verificação somente de leitura no Render: página inicial `200`; `/api/health/ready` retornou `ready`; `/api/stories?minSources=2` retornou 103 histórias.
-- Avaliação de produto e arquitetura em `docs/AVALIACAO-UX-FEED-PERSONALIZADO-2026-11-30.md`. Ainda não existem preferências de interesse por conta, feed personalizado nem vídeos de notícias publicados.
-- A geração HyperFrames existente cria materiais separados e é local. No Worker, apenas a auditoria simulada tem handler; roteiro e vídeo seguem sem adaptador.
-- Contrato de interesses v1 em `docs/contratos/interesses-v1.md`; endpoints `GET /topics`, `GET /me/interests`, `PUT /me/interests`, entidade e migração `MemberInterests` implementados nesta branch.
-- Build da API após a migração passou com zero avisos e zero erros. Próximo passo: validar persistência e isolamento com PostgreSQL. Onboarding, `/me/feed` e pipeline de vídeo seguem pendentes.
-- Mudança apenas local nesta branch; sem push, deploy ou alteração no Render. Testes automatizados ainda não foram executados nesta rodada.
+- Avaliação de produto e arquitetura em `docs/AVALIACAO-UX-FEED-PERSONALIZADO-2026-11-30.md`. Nesta branch há onboarding de interesses no backend, feed por conta e geração de MP4 vertical por manchetes de histórias corroboradas.
+- Contrato em `docs/contratos/interesses-v1.md`; endpoints `GET /topics`, `GET/PUT /me/interests`, `GET /me/feed` e `GET /videos/{storyId}`; migrações `MemberInterests` e `StoryVideoAssets`.
+- Worker `--gerar-videos` chama HyperFrames via Docker, armazena MP4 de até 3 MiB no PostgreSQL existente e remove ativos após 72 horas. O workflow de ingestão roda até quatro vídeos por lote após a coleta, se `INGESTAO_DATABASE_URL` estiver configurado.
+- O feed filtra histórias pelos interesses, usa o conjunto geral sem seleção e só oferece player quando o vídeo está pronto. O render usa manchetes e fontes; não gera narração nem resumo factual por IA.
+- `dotnet build backend/RadarPlural.Worker/RadarPlural.Worker.csproj -c Release --no-restore` passou; `dotnet test backend/RadarPlural.slnx -c Release --no-restore` passou com 261 aprovados, zero falhas e zero ignorados, usando PostgreSQL temporário.
+- Render HyperFrames local verificado de ponta a ponta: composição de 16 s, Worker marcou `ready` e salvou 1,140,768 bytes no PostgreSQL; `GET /api/videos/{storyId}` respondeu 200 `video/mp4` com o mesmo conteúdo. Smoke test com dados fictícios; não gravou no Render.
+- Não houve push, merge nem deploy ainda. Hugo autorizou publicar após as verificações; o Render muda somente após merge na `main` e deploy automático. A CI e o workflow agendado ainda precisam confirmar ambiente/segredo do repositório.
 - Agenda a confirmar: `planning/now.md` registra ensaio com o professor em 30/11 e apresentação final em 04/12; a solicitação atual menciona uma revisão amanhã.
 
 ## Estado vigente — `fix/49-ajustes` (26/11/2026)

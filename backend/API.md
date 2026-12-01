@@ -4,11 +4,15 @@ Documentação interativa: abra `/docs` com a API rodando (ex.: http://localhost
 
 ## Interesses v1
 
-A especificação está em [`docs/contratos/interesses-v1.md`](../docs/contratos/interesses-v1.md). As rotas abaixo estão implementadas nesta branch; a migração precisa ser aplicada pelo fluxo normal da API. A futura rota `/me/feed` permanece fora deste incremento; `/stories` continua público e sem personalização.
+A especificação está em [`docs/contratos/interesses-v1.md`](../docs/contratos/interesses-v1.md). As rotas abaixo incluem interesses persistidos, feed personalizado e metadados dos vídeos HyperFrames; a migração `StoryVideoAssets` é aplicada pelo fluxo normal da API. `/stories` continua público e sem personalização.
 
 - GET /topics -> {items:[{id,label}]}; público; catálogo do `SourceCatalog.Areas`.
 - GET /me/interests -> {topics:[string]}; autenticado; lista vazia quando ainda não há seleção.
 - PUT /me/interests {topics:[string]} -> {topics:[string]}; autenticado; substitui o conjunto completo, deduplica IDs, normaliza espaços/caixa e aceita `[]` para limpar. Tema desconhecido, item inválido ou lista com mais IDs que o catálogo retorna 400 sem alteração parcial.
+- GET /me/feed?page=1&pageSize=12&minSources=2 -> {mode,topics,items:[StoryFeedItem],page,pageSize,total}; autenticado; usa os temas da sessão; sem temas usa o feed geral. `minSources` nunca fica abaixo de 2; pageSize máx. 24. Cada item inclui fontes e `video:{status,url,durationSeconds,transcript,generatedAt}`. Sem ativo, status `not_generated`.
+- GET /videos/{storyId} -> `video/mp4` com suporte a Range; público, retorna 404 quando o MP4 ainda não foi gerado ou expirou.
+
+Geração: `.github/workflows/ingestao.yml` reutiliza o secret existente `INGESTAO_DATABASE_URL`, coleta histórias e executa o worker `--gerar-videos --lote 4` no runner Linux com HyperFrames via Docker. O worker só processa histórias com ao menos duas fontes distintas, cria vídeo vertical de manchetes/nomes (sem narração factual), limita cada MP4 a 3 MiB e remove arquivos locais temporários. Os bytes ficam na tabela `StoryVideoAssets` do PostgreSQL existente e são removidos após 72 horas. Sem o secret, a coleta fica em dry-run e a geração de vídeos é ignorada.
 
 - POST /auth/register {email,password,displayName} -> 200 {id,email,displayName,isAdmin}; senha >=10 caracteres. Login automático.
 - POST /auth/login {email,password} -> mesmo DTO.

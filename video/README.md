@@ -28,6 +28,20 @@ roteiros/<id>.json  ──►  gerador/gerar.mjs  ──►  composicoes/<id>/in
    (o que dizer)        (valida + marca)          (HTML + GSAP)                  (no seu PC)
 ```
 
+### Feed de histórias
+
+O Worker gera vídeos verticais automaticamente depois da coleta no workflow `ingestao.yml`. Ele seleciona histórias publicadas nas últimas 72 horas com ao menos duas fontes, cria uma composição de 16 segundos com manchetes e nomes dos veículos e renderiza com HyperFrames em Docker (`draft`, 24 fps, modo de pouca memória). A primeira execução do runner pode levar mais tempo para montar a imagem Docker.
+
+Os MP4 de até 3 MiB são gravados em `StoryVideoAssets.Content` no PostgreSQL atual, servidos por `/api/videos/{storyId}` e removidos após 72 horas. O feed autenticado só anuncia URL quando o asset está pronto. Para executar manualmente:
+
+```powershell
+npm ci --prefix video --ignore-scripts
+$env:ConnectionStrings__Default = '<URL PostgreSQL aprovada>'
+dotnet run -c Release --project backend/RadarPlural.Worker -- --gerar-videos --lote 4
+```
+
+O vídeo apresenta manchetes agrupadas, sem narração nem afirmações factuais geradas. A retenção curta limita o uso de armazenamento do banco existente; não é uma biblioteca permanente de vídeos.
+
 - **`gerador/lib.mjs`:**
   - `validarRoteiro` lista todos os erros de uma vez (limites de texto, tipos de cena, duração total até 3 min);
   - `composicao` monta o HTML;

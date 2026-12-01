@@ -149,6 +149,39 @@ export function roteiroDeComparacao(comparacao, { id, titulo } = {}) {
   return { versao: VERSAO_ROTEIRO, id: id ?? `historia-${String(comparacao.storyId).slice(0, 8)}`, titulo: tituloHistoria, cenas };
 }
 
+// Roteiro determinístico de manchetes; não resume fatos nem transforma notícia em afirmação verificada.
+export function roteiroDeHistoria(historia, { id } = {}) {
+  const umaLinha = (valor) => String(valor ?? "").replace(/\s+/g, " ").trim();
+  const curto = (valor, max) => {
+    const texto = umaLinha(valor);
+    return texto.length <= max ? texto : texto.slice(0, max - 1).trimEnd() + "…";
+  };
+  if (!historia || typeof historia !== "object") throw new Error("História inválida.");
+  const fontes = [...new Map((Array.isArray(historia.sources) ? historia.sources : [])
+    .filter((fonte) => typeof fonte?.sourceId === "string" && typeof fonte?.sourceName === "string")
+    .map((fonte) => [fonte.sourceId, fonte])).values()];
+  if (fontes.length < 2) throw new Error("São necessárias ao menos duas fontes distintas.");
+
+  const tituloHistoria = curto(historia.title ?? fontes[0].title, LIMITES.titulo) || "Notícia em várias fontes";
+  const linhasFontes = fontes.slice(0, LIMITES.itens)
+    .map((fonte) => curto(`${fonte.sourceName}: ${fonte.title ?? "Manchete original"}`, LIMITES.item));
+  const historiaId = String(id ?? `story-${String(historia.storyId ?? "noticia").replaceAll("-", "")}`);
+  const roteiro = {
+    versao: VERSAO_ROTEIRO,
+    id: historiaId,
+    titulo: tituloHistoria,
+    formato: { largura: 1080, altura: 1920 },
+    cenas: [
+      { tipo: "abertura", duracao: 5, titulo: tituloHistoria, texto: "Uma notícia, várias perspectivas." },
+      { tipo: "etapa", duracao: 7, numero: 1, titulo: `Cobertura em ${fontes.length} fontes`, texto: curto(`Agrupadas nesta história, estas manchetes mostram a cobertura em ${fontes.length} fontes:`, LIMITES.texto), itens: linhasFontes },
+      { tipo: "fechamento", duracao: 4, titulo: "Compare antes de concluir", texto: "Leia as fontes originais no Coreletter." },
+    ],
+  };
+  const erros = validarRoteiro(roteiro);
+  if (erros.length) throw new Error("Roteiro inválido:\n- " + erros.join("\n- "));
+  return roteiro;
+}
+
 // Destaque de sintaxe mínimo: comentário, texto entre aspas, número e palavra-chave. Cada pedaço passa por escapar()
 // (o trecho pode conter "<" e "&", como em C# genérico ou SQL). Não é um parser: é só para o vídeo ficar legível.
 const PALAVRAS = {

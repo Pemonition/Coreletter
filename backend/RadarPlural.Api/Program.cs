@@ -323,6 +323,64 @@ app.MapGet("/api/stories", async (AppDb db, int page = 1, int pageSize = 20, str
     });
 }).RequireRateLimiting("api");
 
+// Feed autenticado: usa os interesses salvos; sem seleção, volta ao conjunto geral de histórias corroboradas.
+app.MapGet("/api/me/feed", async (HttpContext ctx, AppDb db, int page = 1, int pageSize = 12, int minSources = 2, CancellationToken ct = default) =>
+{
+    if (page < 1 || page > 1000000) return Error("Página deve estar entre 1 e 1000000.");
+    pageSize = Math.Clamp(pageSize, 1, 24);
+    minSources = Math.Clamp(minSources, 2, 50);
+
+    var memberId = Id(ctx);
+    if (!await db.Members.AsNoTracking().AnyAsync(x => x.Id == memberId, ct)) return Results.Unauthorized();
+    var selected = await db.MemberInterests.AsNoTracking()
+        .Where(x => x.MemberId == memberId)
+        .Select(x => x.Topic)
+        .ToListAsync(ct);
+    var selectedSet = selected.ToHashSet(StringComparer.Ordinal);
+    var topics = RadarPlural.Ingestion.SourceCatalog.Areas.Keys.Where(selectedSet.Contains).ToArray();
+
+    var query = db.Stories.AsNoTracking().Where(x => x.SourceCount >= minSources);
+    if (topics.Length > 0) query = query.Where(x => topics.Contains(x.Topic));
+    var total = await query.CountAsync(ct);
+    var stories = await query.OrderByDescending(x => x.LastPublishedAt).ThenByDescending(x => x.Id)
+        .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+    var ids = stories.Select(x => x.Id).ToList();
+    var sources = await db.FeedItems.AsNoTracking()
+        .Where(x => x.StoryId != null && ids.Contains(x.StoryId.Value) && x.Status == "triado")
+        .OrderBy(x => x.PublishedAt ?? x.CollectedAt)
+        .Select(x => new { Id = x.Id, StoryId = x.StoryId!.Value, x.SourceId, x.SourceName, x.Url, x.Title, x.PublishedAt })
+        .ToListAsync(ct);
+    var videos = await db.StoryVideoAssets.AsNoTracking().Where(x => ids.Contains(x.StoryId))
+        .Select(x => new StoryVideoSummary(x.StoryId, x.Status, x.AssetUrl, x.ContentType, x.DurationSeconds, x.Transcript, x.GeneratedAt))
+        .ToDictionaryAsync(x => x.StoryId, ct);
+
+    return Results.Ok(new
+    {
+        mode = topics.Length > 0 ? "interests" : "general",
+        topics,
+        items = stories.Select(story => new
+        {
+            story.Id, story.Title, story.Topic, story.SourceCount, story.ItemCount,
+            story.FirstPublishedAt, story.LastPublishedAt,
+            sources = sources.Where(source => source.StoryId == story.Id)
+                .Select(source => new { source.Id, source.SourceId, source.SourceName, source.Url, source.Title, source.PublishedAt }),
+            video = VideoDto(videos.GetValueOrDefault(story.Id))
+        }),
+        page, pageSize, total
+    });
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapGet("/api/videos/{storyId:guid}", async (Guid storyId, AppDb db, CancellationToken ct) =>
+{
+    var asset = await db.StoryVideoAssets.AsNoTracking()
+        .Where(x => x.StoryId == storyId && x.Status == "ready" && x.Content != null)
+        .Select(x => new { x.Content, x.ContentType })
+        .SingleOrDefaultAsync(ct);
+    return asset is null
+        ? Results.NotFound()
+        : Results.File(asset.Content!, asset.ContentType ?? "video/mp4", enableRangeProcessing: true);
+}).RequireRateLimiting("api");
+
 app.MapGet("/api/posts/saved", async (HttpContext ctx, AppDb db) =>
 {
     var memberId = Id(ctx);
@@ -471,6 +529,15 @@ static Guid Id(HttpContext ctx) => Guid.Parse(ctx.User.FindFirstValue(ClaimTypes
 static object UserDto(Member user) => new { user.Id, user.Email, user.DisplayName, user.IsAdmin };
 
 static object PostDto(Post p, bool saved) => new { p.Id, p.Url, p.Title, p.Topic, p.Type, p.Comment, p.AuthorId, p.AuthorName, p.CreatedAt, isSaved = saved };
+
+static object VideoDto(StoryVideoSummary? asset) => new
+{
+    status = asset?.Status ?? "not_generated",
+    url = asset?.Status == "ready" ? asset.AssetUrl : null,
+    durationSeconds = asset?.DurationSeconds,
+    transcript = asset?.Transcript,
+    generatedAt = asset?.GeneratedAt
+};
 
 static IResult Error(string message) => Results.BadRequest(new { error = message });
 

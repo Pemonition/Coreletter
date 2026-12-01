@@ -1,6 +1,6 @@
 # Contrato de interesses v1
 
-**Estado:** implementado na branch `codex/coreletter-video-feed-audit-2026-11-30`; ainda não integrado nem publicado.
+**Estado:** endpoints de interesses e feed implementados nesta branch; ainda não integrados nem publicados.
 
 **Data:** 2026-11-30
 
@@ -10,7 +10,7 @@
 
 Permitir que cada membro autenticado escolha assuntos para personalizar sua experiência. A preferência pertence à conta autenticada, pode ser lida, substituída ou apagada pelo próprio membro e nunca é aceita com base em um ID de usuário enviado pelo cliente.
 
-Este contrato define a API e o modelo persistido. A implementação atual não altera o comportamento de `/stories`, não cria recomendação opaca e não declara que geração ou publicação de vídeo já existe.
+Este contrato define a API e o modelo persistido. A implementação não altera o comportamento de `/stories` nem cria recomendação opaca. A geração de vídeo é um fluxo separado do endpoint do feed.
 
 ## Identidade e regras gerais
 
@@ -81,7 +81,7 @@ Substitui o conjunto completo de temas. É idempotente: repetir a mesma seleçã
 - `null`, strings vazias, objetos, IDs desconhecidos e array acima do limite retornam `400` e `{ "error": "..." }`; nenhuma alteração parcial é persistida.
 - Uma seleção vazia é válida e significa limpar preferências; campo ausente ou nulo não significa limpar.
 
-## Persistência proposta
+## Persistência implementada nesta branch
 
 Tabela relacional `MemberInterests` (nome sujeito à convenção final do EF Core):
 
@@ -97,11 +97,45 @@ Tabela relacional `MemberInterests` (nome sujeito à convenção final do EF Cor
 - Apagar a conta remove suas preferências pela FK.
 - A migração deve ser aditiva: contas atuais começam com zero temas e continuam podendo usar o feed público.
 
-## Consumo pelo feed personalizado (fase seguinte)
+## Feed personalizado implementado nesta branch
 
-Para não mudar a semântica pública de `GET /stories`, a implementação deve adicionar uma rota autenticada `GET /me/feed` ou documentar um contrato equivalente antes de codificar.
+Para não mudar a semântica pública de `GET /stories`, a implementação adiciona uma rota autenticada `GET /me/feed`.
 
-Comportamento esperado da primeira versão:
+### `GET /me/feed?page=1&pageSize=12&minSources=2` — autenticado
+
+Retorna histórias do conjunto de interesses da sessão. Se não há temas salvos, retorna o feed geral. Se há temas salvos mas nenhuma história correspondente, retorna uma lista vazia; não inclui temas fora da seleção silenciosamente.
+
+**Resposta `200` (resumo):**
+
+```json
+{
+  "mode": "interests",
+  "topics": ["ia", "ciencia"],
+  "items": [{
+    "id": "<story-id>",
+    "title": "Manchete agrupada",
+    "topic": "ia",
+    "sourceCount": 2,
+    "itemCount": 2,
+    "firstPublishedAt": "2026-11-30T10:00:00Z",
+    "lastPublishedAt": "2026-11-30T11:00:00Z",
+    "sources": [{ "id": "<item-id>", "sourceId": "fonte-a", "sourceName": "Fonte A", "url": "https://example.invalid/noticia", "title": "Manchete original", "publishedAt": "2026-11-30T10:00:00Z" }],
+    "video": { "status": "not_generated", "url": null, "durationSeconds": null, "transcript": null, "generatedAt": null }
+  }],
+  "page": 1,
+  "pageSize": 12,
+  "total": 1
+}
+```
+
+- `page` deve estar entre 1 e 1.000.000; inválida retorna 400. `pageSize` é limitado a 1–24.
+- `minSources` usa mínimo efetivo de 2 (e máximo 50), mantendo a regra de corroborar notícias antes de exibi-las no feed.
+- `mode` é `interests` quando há temas selecionados; caso contrário, `general`. `topics` lista a seleção efetivamente usada.
+- `video.status` pode ser `not_generated` quando ainda não existe metadado de vídeo, ou um estado persistido: `queued`, `processing`, `ready`, `failed`.
+- `url` só é preenchida quando existe ativo registrado. `ready` exige URL não nula. `generatedAt`, `durationSeconds` e `transcript` são nulos enquanto não disponíveis.
+- Esta rota lê metadados; não gera o vídeo na requisição. O Worker agendado gera o MP4 com HyperFrames e persiste seu estado, conteúdo e URL em `StoryVideoAssets`.
+
+Comportamento da primeira versão:
 
 1. Ler os temas da sessão no servidor.
 2. Com temas selecionados, retornar histórias desses temas; sem seleção, retornar o feed geral.
@@ -109,7 +143,7 @@ Comportamento esperado da primeira versão:
 4. Permitir exigir histórias corroboradas por duas ou mais fontes, usando a regra já disponível em `/stories`.
 5. Se não houver resultados nos temas, retornar lista vazia e sugerir ajustar temas; não incluir itens fora da seleção silenciosamente.
 6. Informar no resultado o modo do feed (`interests` ou `general`) e os temas usados, para a interface explicar por que o conteúdo apareceu.
-7. Vídeo, legenda, status de renderização e armazenamento de MP4 precisam de contrato próprio; não simular URL de vídeo nem marcar texto como vídeo.
+7. A interface oferece player somente para `video.status=ready` com URL presente; nos outros estados mantém o cartão textual com a história e suas fontes.
 
 ## Ameaças, privacidade e limites
 
@@ -122,12 +156,14 @@ Comportamento esperado da primeira versão:
 
 ## Estado de implementação
 
-- `GET /topics`, `GET /me/interests` e `PUT /me/interests` foram adicionados à API nesta branch.
+- `GET /topics`, `GET /me/interests`, `PUT /me/interests` e `GET /me/feed` foram adicionados à API nesta branch.
 - A entidade e a migração aditiva `MemberInterests` foram geradas; membros existentes começam sem seleção.
+- O feed usa histórias já agrupadas, aplica a seleção do usuário e inclui estado/metadados de vídeo por história; nenhum MP4 é gerado por essa rota.
+- A entidade e migração `StoryVideoAssets` guardam estado, MP4 e metadados. `GET /api/videos/{storyId}` entrega o conteúdo MP4 pronto com suporte a Range.
 - Os endpoints de interesses exigem autenticação; a identidade vem do cookie, não do request body.
-- Build da API após a geração da migração: passou com zero avisos e zero erros; testes de integração PostgreSQL ainda não foram executados nesta tarefa.
-- A integração do onboarding no frontend e o endpoint `/me/feed` continuam pendentes.
-- A migração deve ser aplicada em ambiente local descartável antes de considerar a persistência validada; Render não foi alterado.
+- Build da solução após o worker e a API: passou com zero avisos e zero erros; 17 testes do gerador passaram. Testes de integração PostgreSQL ainda não foram executados nesta tarefa.
+- O Worker `--gerar-videos` gera composição vertical de 16 segundos com manchetes e fontes, renderiza em Docker e grava MP4 de até 3 MiB no PostgreSQL existente. O workflow de ingestão executa até quatro histórias por lote; ativos expiram em 72 horas.
+- Migrações aplicadas em PostgreSQL 17 descartável; suíte .NET: 261 aprovados, zero falhas/ignorados. Renderização smoke real em Docker foi armazenada como `ready`; a API serviu os bytes MP4 com HTTP 200. Isso valida o fluxo local, não o deploy nem os secrets do GitHub/Render.
 
 ## Fora deste contrato
 
