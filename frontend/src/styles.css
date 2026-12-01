@@ -15,3 +15,13 @@ html.f-deuteranopia .shell{filter:url(#f-deuteranopia)}
 html.f-protanopia .shell{filter:url(#f-protanopia)}
 html.f-tritanopia .shell{filter:url(#f-tritanopia)}
 html.f-contraste .shell{filter:contrast(1.35) saturate(1.1)}
+
+/* Keep navigation and loading from shifting the page horizontally. */
+html{overflow-y:scroll;scrollbar-gutter:stable}
+:root{--on-accent:#FFFFFF}
+.dark{--on-accent:#0C1522}
+html[data-theme=jornal].dark{--on-accent:#1C1812}
+html[data-theme=editorial].dark{--on-accent:#0A0A0A}
+html[data-theme=streaming].dark{--on-accent:#09090B}
+.bg-accent{color:var(--on-accent)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

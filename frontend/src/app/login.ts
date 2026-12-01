@@ -8,7 +8,7 @@ import { Auth } from './core';
   template: `
   <div class="max-w-sm">
     <h1 class="text-4xl font-bold">{{ reg() ? 'Criar conta' : 'Entrar' }}</h1>
-    <p class="mt-2 text-sm text-muted">Ter conta libera pedir novas comparações entre fontes. Ler o feed não exige conta.</p>
+    <p class="mt-2 text-sm text-muted">Comece criando sua conta. Depois, no Meu radar, escolha seus interesses para ver notícias e vídeos disponíveis. Ler o feed público não exige conta.</p>
     <form class="mt-6 space-y-4" (ngSubmit)="go()">
       @if (reg()) { <label class="block text-sm">Seu nome<input name="n" [(ngModel)]="name" required maxlength="80" class="mt-1 w-full px-3 py-2 rounded-ctl border border-line bg-surface" autocomplete="name"></label> }
       <label class="block text-sm">E-mail<input name="e" type="email" [(ngModel)]="email" required class="mt-1 w-full px-3 py-2 rounded-ctl border border-line bg-surface" autocomplete="email"></label>
@@ -27,7 +27,7 @@ export class Login {
     this.busy.set(true); this.err.set('');
     try {
       await this.auth.enter(this.reg() ? 'register' : 'login', this.reg() ? { email: this.email, password: this.pass, displayName: this.name } : { email: this.email, password: this.pass });
-      this.router.navigateByUrl('/');
+      this.router.navigateByUrl('/personalizado');
     } catch (e: any) { this.err.set(e?.error?.error ?? 'Não foi possível entrar. Confira e-mail e senha.'); }
     finally { this.busy.set(false); }
   }
