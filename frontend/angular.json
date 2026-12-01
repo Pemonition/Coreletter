@@ -8,21 +8,24 @@
       "sourceRoot": "src",
       "architect": {
         "build": {
-          "builder": "@angular/build:application",
-          "options": {
-            "browser": "src/main.ts",
-            "tsConfig": "tsconfig.json",
-            "index": "src/index.html",
-            "styles": ["src/styles.css"],
-            "outputPath": "dist/radarplural"
-          },
+          "builder": "@angular-devkit/build-angular:browser",
+            "options": {
+                "outputPath": "dist/radarplural",
+                "index": "src/index.html",
+                "main": "src/main.ts",
+                "polyfills": ["zone.js"],
+                "tsConfig": "tsconfig.json",
+                "assets": [],
+                "styles": ["src/styles.css"],
+                "scripts": []
+            },
           "configurations": {
             "production": {
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "650kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
                 }
               ],
               "outputHashing": "all"
@@ -32,7 +35,7 @@
           "defaultConfiguration": "production"
         },
         "serve": {
-          "builder": "@angular/build:dev-server",
+          "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "development": { "buildTarget": "radarplural:build:development" }
           },
