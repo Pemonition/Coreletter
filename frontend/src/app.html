@@ -20,8 +20,14 @@
     <button [class.active]="view==='stories'" [attr.aria-current]="view==='stories' ? 'page' : null" (click)="select('stories')">
       <span>◎</span> Histórias e fontes</button
     ><button [class.active]="view==='feed'" [attr.aria-current]="view==='feed' ? 'page' : null" (click)="select('feed')">
-      <span>◫</span> Feed da comunidade</button
-    ><button [class.active]="view==='saved'" [attr.aria-current]="view==='saved' ? 'page' : null" (click)="select('saved')">
+      <span>◫</span> Feed da comunidade</button>
+    @if(user()){
+    <button [class.active]="view==='personalized'" [attr.aria-current]="view==='personalized' ? 'page' : null" (click)="select('personalized')">
+      <span>✦</span> Meu feed</button>
+    <button [class.active]="view==='interests'" [attr.aria-current]="view==='interests' ? 'page' : null" (click)="select('interests')">
+      <span>◎</span> Meus interesses</button>
+    }
+    <button [class.active]="view==='saved'" [attr.aria-current]="view==='saved' ? 'page' : null" (click)="select('saved')">
       <span>◇</span> Itens salvos</button
     >@if(user()?.isAdmin){<button
       [class.active]="view==='moderation'" [attr.aria-current]="view==='moderation' ? 'page' : null"
@@ -35,14 +41,11 @@
     </div>
   </aside>
   <main>
-    <section class="hero">
+    <section class="hero" [class.personalized]="view==='personalized'||view==='interests'">
       <div>
-        <div class="eyebrow">UM RADAR. MUITAS PERSPECTIVAS.</div>
-        <h1>Boas descobertas<br />merecem circular.</h1>
-        <p>
-          Notícias, podcasts e músicas compartilhados por pessoas curiosas como
-          você.
-        </p>
+        <div class="eyebrow">{{view==='personalized'?'NOTÍCIAS QUE VOCÊ ESCOLHE ACOMPANHAR':view==='interests'?'PREFERÊNCIAS SOB SEU CONTROLE':'UM RADAR. MUITAS PERSPECTIVAS.'}}</div>
+        <h1>{{view==='personalized'?'Seu feed, do seu jeito.':view==='interests'?'Escolha o que move sua curiosidade.':'Boas descobertas merecem circular.'}}</h1>
+        <p>{{view==='personalized'?'Histórias recentes, fontes abertas e vídeos sem reprodução automática.':view==='interests'?'Você decide quais temas entram no seu radar e pode mudar de ideia quando quiser.':'Notícias, podcasts e músicas compartilhados por pessoas curiosas como você.'}}</p>
       </div>
       <div class="orbit" aria-hidden="true">
         <span>✦</span><i>◉</i><b>↗</b>
@@ -64,12 +67,12 @@
       <div>
         <h2>
           {{view==='stories'?'A mesma notícia, vários veículos':view==='saved'?'Sua coleção':view==='moderation'?'Central de
-          moderação':'No radar da comunidade'}}
+          moderação':view==='interests'?'Seu radar começa pelo que te interessa':view==='personalized'?'Seu feed de notícias em vídeo':'No radar da comunidade'}}
         </h2>
         <p>
           {{view==='stories'?'Histórias contadas por 2 ou mais fontes. Compare o que concordam, onde divergem e o que só uma diz.':view==='saved'?'Descobertas que você quer
           revisitar.':view==='moderation'?'Analise as denúncias antes de ocultar
-          conteúdo.':'Mais recentes primeiro. Você escolhe o que explorar.'}}
+          conteúdo.':view==='interests'?'Escolha temas para personalizar as histórias e os vídeos que aparecem para você.':view==='personalized'?'Notícias de fontes diferentes, organizadas pelos temas que você escolheu.':'Mais recentes primeiro. Você escolhe o que explorar.'}}
         </p>
       </div>
 
@@ -77,7 +80,9 @@
        @if(view==='stories' && usage(); as u){<span class="quota" role="status"
         >Plano {{u.planName}} · {{u.used}} de {{u.quota}} comparações no mês</span
       >}
-      @if(view!=='moderation' && view!=='stories'){<button class="primary" (click)="share()">
+      @if(view==='personalized'){<button class="secondary" (click)="select('interests')">
+        Ajustar interesses</button>}
+      @if(view!=='moderation' && view!=='stories' && view!=='interests' && view!=='personalized'){<button class="primary" (click)="share()">
         ＋ Compartilhar descoberta</button
       >}
     </div>
@@ -114,6 +119,26 @@
 
     @if(loading()){
     <div class="empty" role="status">Carregando descobertas…</div>
+    }@else if(view==='interests'){
+    <section class="interest-panel" aria-labelledby="interest-title">
+      <div class="interest-intro">
+        <span class="eyebrow">SEU PERFIL, SUAS ESCOLHAS</span>
+        <h3 id="interest-title">O que você quer acompanhar?</h3>
+        <p>Escolha um ou mais temas. Vamos priorizar histórias recentes corroboradas por várias fontes e mostrar o vídeo quando estiver disponível.</p>
+      </div>
+      <div class="topic-grid" role="group" aria-label="Temas de interesse">
+        @for(option of topicOptions(); track option.id){
+        <button type="button" class="topic-choice" [class.selected]="selectedTopics.includes(option.id)" [attr.aria-pressed]="selectedTopics.includes(option.id)" (click)="toggleTopic(option.id)">
+          <span aria-hidden="true">{{selectedTopics.includes(option.id)?'✓':'＋'}}</span>{{option.label}}
+        </button>
+        }
+      </div>
+      <p class="interest-count" aria-live="polite">{{selectedTopics.length}} temas selecionados</p>
+      <div class="interest-actions">
+        <button class="primary" (click)="saveInterests()" [disabled]="busy()">{{busy()?'Salvando…':'Salvar e abrir meu feed'}}</button>
+        <button class="quiet" (click)="selectedTopics=[];saveInterests()" [disabled]="busy()">Continuar sem escolher temas</button>
+      </div>
+    </section>
     }@else if(view==='stories'){
     <div class="stories">
       @for(story of stories();track story.id){
@@ -150,6 +175,54 @@
       </div>
       }
     </div>
+    }@else if(view==='personalized'){
+    @if(personalizedFeed();as feed){
+    <div class="feed-context">
+      <span class="feed-mode">{{feed.mode==='interests'?'SELECIONADO PARA VOCÊ':'FEED GERAL'}}</span>
+      @if(feed.topics.length){<span class="feed-topics">@for(topic of feed.topics;track topic){<span>{{topicName(topic)}}</span>}</span>}
+      <small>Vídeos ficam disponíveis por até 72 horas após a geração.</small>
+    </div>
+    <div class="personalized-feed">
+      @for(item of feed.items; track item.id){
+      <article class="video-story">
+        <div class="card-meta">
+          <span class="badge">{{item.sourceCount}} fontes</span>
+          <span class="topic">{{topicName(item.topic)}}</span>
+          <time>{{item.lastPublishedAt | date:'dd/MM · HH:mm'}}</time>
+        </div>
+        <h3>{{item.title}}</h3>
+        @if(item.video.url){
+        <div class="video-frame">
+          <video controls playsinline preload="metadata" [src]="item.video.url" [attr.aria-label]="'Vídeo de notícia: '+item.title"></video>
+        </div>
+        <p class="video-caption">Vídeo de {{item.video.durationSeconds}} segundos · baseado nas manchetes e fontes abaixo.</p>
+        }@else{
+        <div class="video-pending" role="status">
+          <span aria-hidden="true">◷</span>
+          <div><strong>{{item.video.status==='failed'?'Vídeo indisponível no momento':'Vídeo ainda não gerado'}}</strong><p>Você ainda pode abrir as fontes originais. Novos vídeos são preparados periodicamente.</p></div>
+        </div>
+        }
+        <details class="video-sources">
+          <summary>Ver {{item.sourceCount}} fontes que corroboram esta história</summary>
+          <ul class="story-sources">
+            @for(source of item.sources; track source.id){
+            <li><strong>{{source.sourceName}}</strong><a [href]="safeUrl(source.url)" target="_blank" rel="noopener noreferrer">{{source.title}} <span>↗</span></a></li>
+            }
+          </ul>
+        </details>
+      </article>
+      }@empty{
+      <div class="empty"><span>✦</span><h3>Ainda não há histórias para estes temas.</h3><p>Experimente outros interesses ou volte depois da próxima coleta de notícias.</p><button class="secondary" (click)="select('interests')">Ajustar interesses</button></div>
+      }
+    </div>
+    @if(feed.total>feed.pageSize){
+    <nav class="pagination" aria-label="Paginação do feed personalizado">
+      <button class="secondary" [disabled]="page===1" (click)="move(-1)">← Anterior</button>
+      <span>Página {{feed.page}} · {{feed.total}} histórias</span>
+      <button class="secondary" [disabled]="page*feed.pageSize>=feed.total" (click)="move(1)">Próxima →</button>
+    </nav>
+    }
+    }
     }@else if(view==='moderation'){@for(report of reports();track report.id){
     <article class="report">
       <span class="badge">Denúncia</span>

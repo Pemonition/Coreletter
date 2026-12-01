@@ -173,6 +173,8 @@ main {
   position: relative;
   min-height: 240px;
 }
+.hero.personalized { min-height: 190px; padding-top: 27px; padding-bottom: 27px; }
+.hero.personalized h1 { font-size: 31px; }
 .eyebrow {
   font-size: 10px;
   font-weight: 800;
@@ -652,6 +654,7 @@ textarea {
     padding: 27px 23px;
     min-height: 230px;
   }
+  .hero.personalized { min-height: 180px; }
   .hero h1 {
     font-size: 32px;
   }
@@ -728,3 +731,54 @@ textarea {
 .comparison details summary { cursor: pointer; color: var(--muted, #667085); }
 
 .sidebar > button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Personal video feed and interest onboarding. */
+.interest-panel,
+.video-story {
+  background: #fff;
+  border: 1px solid #e1e8e3;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px #17392808;
+}
+.interest-panel { padding: clamp(20px, 4vw, 34px); }
+.interest-intro { max-width: 650px; }
+.interest-intro h3 { margin: 10px 0 8px; font: 800 25px/1.25 Manrope, system-ui; color: #264637; }
+.interest-intro p { margin: 0; color: #738279; font-size: 13px; }
+.topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 24px 0 14px; }
+.topic-choice { min-height: 56px; display: flex; align-items: center; gap: 11px; padding: 12px 14px; border: 1px solid #dce6df; border-radius: 11px; background: #fbfcfb; color: #496354; text-align: left; font-weight: 650; transition: border-color .15s, background .15s, transform .15s; }
+.topic-choice:hover { border-color: #80ad91; transform: translateY(-1px); }
+.topic-choice:focus-visible { outline: 2px solid #3d8968; outline-offset: 2px; }
+.topic-choice.selected { border-color: #4e9975; background: #eaf4ed; color: #245e43; }
+.topic-choice > span { display: grid; place-items: center; width: 23px; height: 23px; flex: 0 0 23px; border: 1px solid #cad8ce; border-radius: 50%; background: #fff; color: #37825d; }
+.topic-choice.selected > span { border-color: #4e9975; background: #4e9975; color: #fff; }
+.interest-count { color: #77867c; font-size: 11px; }
+.interest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+.interest-actions .quiet { padding: 10px 12px; color: #65766a; font-size: 12px; }
+.feed-context { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; color: #67786e; font-size: 11px; }
+.feed-mode { padding: 6px 9px; border-radius: 999px; background: #e8f2e9; color: #347252; font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.feed-topics { display: flex; flex-wrap: wrap; gap: 6px; }
+.feed-topics > span { padding: 5px 8px; border-radius: 999px; background: #f1f4ef; }
+.feed-context small { margin-left: auto; color: #859188; }
+.personalized-feed { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); align-items: start; gap: 17px; }
+.video-story { min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 11px; }
+.video-story .card-meta { margin: 0; }
+.video-story h3 { margin: 0; color: #294536; font: 800 17px/1.35 Manrope, system-ui; overflow-wrap: anywhere; }
+.video-frame { width: 100%; max-width: 390px; aspect-ratio: 9 / 16; align-self: center; overflow: hidden; border-radius: 13px; background: #142019; }
+.video-frame video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.video-caption { margin: 0; color: #7b8982; font-size: 10px; }
+.video-pending { min-height: 95px; display: flex; align-items: center; gap: 13px; padding: 16px; border: 1px dashed #d6e2d9; border-radius: 12px; background: #f8faf8; color: #607267; }
+.video-pending > span { font-size: 24px; color: #5e9675; }
+.video-pending strong { font-size: 12px; }
+.video-pending p { margin: 4px 0 0; font-size: 10px; }
+.video-sources { border-top: 1px solid #edf0ed; padding-top: 10px; }
+.video-sources summary { cursor: pointer; color: #4e725e; font-size: 11px; font-weight: 650; }
+.video-sources .story-sources { margin-top: 12px; }
+.video-sources .story-sources li + li { padding-top: 9px; border-top: 1px solid #f0f2f0; }
+.video-sources .story-sources a { color: #315f47; font-size: 11px; }
+@media (max-width: 650px) {
+  .topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .topic-choice { min-height: 52px; padding: 10px; font-size: 11px; }
+  .interest-actions { align-items: stretch; flex-direction: column; }
+  .feed-context small { flex-basis: 100%; margin-left: 0; }
+  .personalized-feed { grid-template-columns: 1fr; }
+}

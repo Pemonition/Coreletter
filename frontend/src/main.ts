@@ -41,6 +41,35 @@ interface Story {
   lastPublishedAt: string;
   items: StorySource[];
 }
+interface TopicOption {
+  id: string;
+  label: string;
+}
+interface PersonalizedStory {
+  id: string;
+  title: string;
+  topic: string;
+  sourceCount: number;
+  itemCount: number;
+  firstPublishedAt: string;
+  lastPublishedAt: string;
+  sources: StorySource[];
+  video: {
+    status: "not_generated" | "queued" | "processing" | "ready" | "failed";
+    url: string | null;
+    durationSeconds: number | null;
+    transcript: string | null;
+    generatedAt: string | null;
+  };
+}
+interface PersonalizedFeed {
+  mode: "interests" | "general";
+  topics: string[];
+  items: PersonalizedStory[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
  
 interface Usage {
   planName: string;
@@ -64,6 +93,9 @@ class App {
   posts = signal<Post[]>([]);
   reports = signal<Report[]>([]);
   stories = signal<Story[]>([]);
+  topicOptions = signal<TopicOption[]>([]);
+  selectedTopics: string[] = [];
+  personalizedFeed = signal<PersonalizedFeed | null>(null);
   comparisons = signal<Record<string, Comparison>>({});
   comparing = signal("");
   usage = signal<Usage | null>(null);
@@ -134,7 +166,23 @@ class App {
     try {
       this.user.set(await this.api<User>("/auth/me"));
     } catch {}
+    if (this.user()) {
+      try {
+        await this.loadInterestOptions();
+        this.view = this.selectedTopics.length ? "personalized" : "interests";
+      } catch (e) {
+        this.fail(e);
+      }
+    }
     await this.load();
+  }
+  async loadInterestOptions() {
+    const [catalog, interests] = await Promise.all([
+      this.api<{ items: TopicOption[] }>("/topics"),
+      this.api<{ topics: string[] }>("/me/interests"),
+    ]);
+    this.topicOptions.set(catalog.items);
+    this.selectedTopics = interests.topics;
   }
   async load() {
     this.loading.set(true);
@@ -158,6 +206,20 @@ class App {
 }
       if (this.view === "moderation") {
         this.reports.set(await this.api<Report[]>("/moderation/reports"));
+        return;
+      }
+      if (this.view === "interests") {
+        await this.loadInterestOptions();
+        return;
+      }
+      if (this.view === "personalized") {
+        const params = new URLSearchParams({
+          page: String(this.page),
+          pageSize: String(this.pageSize),
+        });
+        this.personalizedFeed.set(
+          await this.api<PersonalizedFeed>("/me/feed?" + params),
+        );
         return;
       }
       const path =
@@ -188,6 +250,7 @@ class App {
     this.busy.set(true);
     this.error.set("");
     try {
+      const wasRegistering = this.register;
       this.user.set(
         await this.api<User>(
           "/auth/" + (this.register ? "register" : "login"),
@@ -203,6 +266,14 @@ class App {
       );
       this.password = "";
       this.authOpen = false;
+      await this.loadInterestOptions();
+      this.view = wasRegistering || !this.selectedTopics.length ? "interests" : "personalized";
+      this.page = 1;
+      this.notice.set(
+        this.view === "interests"
+          ? "Conta pronta. Escolha alguns temas para montar seu feed."
+          : "Bem-vindo de volta ao seu feed.",
+      );
       await this.load();
     } catch (e) {
       this.fail(e);
@@ -215,6 +286,7 @@ class App {
       await this.api("/auth/logout", { method: "POST" });
       this.user.set(null);
       this.view = "feed";
+      this.personalizedFeed.set(null);
       await this.load();
     } catch (e) {
       this.fail(e);
@@ -268,13 +340,41 @@ class App {
   }
  
   select(view: string) {
-    if (view !== "feed" && view !== "stories" && !this.user()) {
+    if (!["feed", "stories"].includes(view) && !this.user()) {
       this.authOpen = true;
       return;
     }
     this.view = view;
     this.page = 1;
     void this.load();
+  }
+  toggleTopic(topic: string) {
+    this.selectedTopics = this.selectedTopics.includes(topic)
+      ? this.selectedTopics.filter((selected) => selected !== topic)
+      : [...this.selectedTopics, topic];
+  }
+  async saveInterests() {
+    this.busy.set(true);
+    this.error.set("");
+    try {
+      const result = await this.api<{ topics: string[] }>("/me/interests", {
+        method: "PUT",
+        body: JSON.stringify({ topics: this.selectedTopics }),
+      });
+      this.selectedTopics = result.topics;
+      this.view = "personalized";
+      this.page = 1;
+      this.notice.set(
+        result.topics.length
+          ? "Interesses salvos. Seu feed usa esses temas e mostra vídeos quando estiverem prontos."
+          : "Preferências limpas. Seu feed vai mostrar todas as histórias corroboradas.",
+      );
+      await this.load();
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.busy.set(false);
+    }
   }
   filter() {
     this.page = 1;
@@ -389,6 +489,9 @@ class App {
         >
       )[type] || type
     );
+  }
+  topicName(topic: string) {
+    return this.topicOptions().find((option) => option.id === topic)?.label ?? topic;
   }
   domain(url: string) {
     try {
