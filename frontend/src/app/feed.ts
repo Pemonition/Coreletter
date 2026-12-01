@@ -1,11 +1,11 @@
-import { NewsIllustration } from '../news-illustration';
+import { TopicIcon } from '../topic-icon';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Api, Item, Saved, StoryDto, TOPICS, dayLabel } from './core';
 import { StoryBlock } from './story';
 
 @Component({
-  selector: 'app-feed', standalone: true, imports: [StoryBlock, DatePipe, NewsIllustration],
+  selector: 'app-feed', standalone: true, imports: [StoryBlock, DatePipe, TopicIcon],
   template: `
   <h1 class="text-3xl sm:text-5xl font-bold max-w-2xl">A mesma notícia, vários veículos.</h1>
   <p class="mt-3 text-muted max-w-xl">Fontes escolhidas a dedo, lado a lado. Sem curtidas, sem comentários, sem anúncios entre uma notícia e outra.</p>
@@ -16,6 +16,7 @@ import { StoryBlock } from './story';
   @if (err()) { <p class="mt-8 p-4 rounded-card border border-diff text-diff" role="alert">{{ err() }}</p> }
   <div class="mt-4 min-h-6 text-sm text-muted" role="status" aria-live="polite">@if (loading()) { Buscando notícias no catálogo… }</div>
   @if (stories().length || news().length || !loading()) {
+    <div class="min-h-[70vh] transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
     <section class="mt-8" aria-labelledby="h-st">
       <h2 id="h-st" class="text-xl font-bold mb-4">Contadas por 2 ou mais veículos</h2>
       <div class="grid md:grid-cols-2 gap-4 sm:gap-5 items-start">
@@ -31,8 +32,7 @@ import { StoryBlock } from './story';
           @for (n of g.items; track n.id) {
             <li class="relative pl-5 pb-7">
               <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-accent border-2 border-paper" aria-hidden="true"></span>
-              <app-news-illustration [topic]="n.topic" [title]="n.title" />
-              <p class="text-sm text-muted"><b class="font-semibold text-ink">{{ n.sourceName }}</b> às {{ (n.publishedAt ?? n.collectedAt) | date:'HH:mm' }}</p>
+              <p class="text-sm text-muted flex items-center gap-2"><app-topic-icon [topic]="n.topic" /><span><b class="font-semibold text-ink">{{ n.sourceName }}</b> às {{ (n.publishedAt ?? n.collectedAt) | date:'HH:mm' }}</span></p>
               <a [href]="n.url" target="_blank" rel="noopener noreferrer" class="block mt-1 font-serif text-xl sm:text-2xl font-bold leading-snug hover:underline">{{ n.title }}</a>
               <p class="mt-1 text-base opacity-80 line-clamp-3 sm:line-clamp-none">{{ n.summary }}</p>
               <button (click)="saved.toggle(n)" [attr.aria-pressed]="saved.has(n.id)" class="mt-2 min-h-11 px-4 text-sm rounded-ctl border border-line">{{ saved.has(n.id) ? 'Guardada' : 'Guardar para depois' }}</button>
@@ -42,6 +42,7 @@ import { StoryBlock } from './story';
       }
       @if (!news().length) { <p class="mt-4 text-muted">Nenhuma notícia neste tema ainda.</p> }
     </section>
+    </div>
   }`,
 })
 export class Feed implements OnInit {

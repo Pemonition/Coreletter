@@ -25,3 +25,6 @@ html[data-theme=editorial].dark{--on-accent:#0A0A0A}
 html[data-theme=streaming].dark{--on-accent:#09090B}
 .bg-accent{color:var(--on-accent)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Modal aberto: trava a rolagem da página sem deslocar o layout (a barra já é reservada por scrollbar-gutter). */
+html.modal-open,html.modal-open body{overflow:hidden}

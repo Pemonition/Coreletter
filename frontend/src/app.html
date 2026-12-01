@@ -1,4 +1,3 @@
-<!-- Sem cabeçalho próprio: marca, nome e "Sair" ficam só no cabeçalho principal do app (app/app.ts). -->
 <div class="layout">
   <aside class="sidebar">
     <div class="side-label">SEU ESPAÇO</div>
@@ -25,12 +24,12 @@
       <p>Descubra perspectivas. Compartilhe boas fontes.</p>
     </div>
   </aside>
-  <main>
+  <div class="content">
     <section class="hero" [class.personalized]="view==='personalized'||view==='interests'">
       <div>
         <div class="eyebrow">{{view==='personalized'?'NOTÍCIAS QUE VOCÊ ESCOLHE ACOMPANHAR':view==='interests'?'PREFERÊNCIAS SOB SEU CONTROLE':'UM RADAR. MUITAS PERSPECTIVAS.'}}</div>
         <h1>{{view==='personalized'?'Seu feed, do seu jeito.':view==='interests'?'Escolha o que move sua curiosidade.':'Boas descobertas merecem circular.'}}</h1>
-        <p>{{view==='personalized'?'Histórias recentes, fontes abertas e vídeos sem reprodução automática.':view==='interests'?'Você decide quais temas entram no seu radar e pode mudar de ideia quando quiser.':'Notícias, podcasts e músicas compartilhados por pessoas curiosas como você.'}}</p>
+        <p>{{view==='personalized'?'Histórias recentes, fontes abertas e vídeos que só tocam quando você abre.':view==='interests'?'Você decide quais temas entram no seu radar e pode mudar de ideia quando quiser.':'Notícias, podcasts e músicas compartilhados por pessoas curiosas como você.'}}</p>
       </div>
       <div class="orbit" aria-hidden="true">
         <span>✦</span><i>◉</i><b>↗</b>
@@ -102,8 +101,10 @@
       </form>
       }
 
-    @if(loading()){
-    <div class="empty" role="status">Carregando descobertas…</div>
+    <div #results class="results" [class.is-loading]="loading()" [attr.aria-busy]="loading()">
+    <p class="sr-only" role="status" aria-live="polite">{{loading()?'Carregando descobertas…':''}}</p>
+    @if(!isReady()){
+    <div class="skeleton" aria-hidden="true"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></div>
     }@else if(view==='interests'){
     <section class="interest-panel" aria-labelledby="interest-title">
       <div class="interest-intro">
@@ -129,11 +130,12 @@
       @for(story of stories();track story.id){
       <article class="story">
         <div class="card-meta">
+          <app-topic-icon [topic]="story.topic" />
           <span class="badge">{{story.sourceCount}} fontes</span
           ><span class="topic">{{story.topic}}</span>
           <time>{{story.lastPublishedAt | date:'dd/MM · HH:mm'}}</time>
         </div>
-        <app-news-illustration [topic]="story.topic" [title]="story.title" /><h3>{{story.title}}</h3>
+        <h3>{{story.title}}</h3>
         <ul class="story-sources">
           @for(item of story.items; track item.id){
           <li>
@@ -171,22 +173,17 @@
       @for(item of feed.items; track item.id){
       <article class="video-story">
         <div class="card-meta">
+          <app-topic-icon [topic]="item.topic" />
           <span class="badge">{{item.sourceCount}} fontes</span>
           <span class="topic">{{topicName(item.topic)}}</span>
           <time>{{item.lastPublishedAt | date:'dd/MM · HH:mm'}}</time>
         </div>
-        <app-news-illustration [topic]="item.topic" [title]="item.title" /><h3>{{item.title}}</h3>
+        <h3>{{item.title}}</h3>
         @if(item.video.url){
-        <div class="video-frame">
-          <video controls playsinline preload="metadata" [src]="item.video.url" [attr.aria-label]="'Vídeo de notícia: '+item.title"></video>
-        </div>
-        <p class="video-caption">Vídeo de {{item.video.durationSeconds}} segundos · baseado nas manchetes e fontes abaixo.</p>
-        @if(item.video.transcript){
-        <details class="video-transcript">
-          <summary>Ler transcrição da narração</summary>
-          <p>{{item.video.transcript}}</p>
-        </details>
-        }
+        <button type="button" class="video-play" aria-haspopup="dialog" (click)="openVideo(item)" [attr.aria-label]="'Assistir ao vídeo: '+item.title">
+          <span class="play-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg></span>
+          <span class="play-text"><strong>Assistir ao vídeo</strong>@if(item.video.durationSeconds){<small>{{item.video.durationSeconds}} s · abre em uma janela</small>}</span>
+        </button>
         }@else{
         <div class="video-pending" role="status">
           <span aria-hidden="true">◷</span>
@@ -231,8 +228,8 @@
     <div class="cards">
       @for(post of posts();track post.id){
       <article class="card">
-        <app-news-illustration [topic]="post.topic" [title]="post.title" />
         <div class="card-meta">
+          <app-topic-icon [topic]="post.topic" />
           <span
             class="badge"
             [class.podcast]="post.type==='podcast'"
@@ -296,72 +293,19 @@
     </nav>
     }
     }
-    <footer>
+    </div>
+    <p class="legal">
       Fontes externas expressam a visão de seus autores. Consulte o conteúdo
       original e compare perspectivas.<br />
       <span>
         Comparação com IA e planos pagos: previstos para uma próxima
         entrega.
       </span>
-    </footer>
-  </main>
+    </p>
+  </div>
 
 </div>
-@if(authOpen){
-<div class="overlay">
-  <section
-    class="modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="auth-title"
-  >
-    <button class="close" (click)="authOpen=false" aria-label="Fechar">
-      ×
-    </button>
-    <div class="eyebrow">FAÇA PARTE DO RADAR</div>
-    <h2 id="auth-title">
-      {{register?'Boas conexões começam aqui.':'Bem-vindo de volta.'}}
-    </h2>
-    <p>Compartilhe descobertas e monte sua coleção.</p>
-    @if(error()){
-    <p class="inline-error" role="alert">{{error()}}</p>
-    }
-    <form ngNativeValidate (ngSubmit)="authenticate()">
-      @if(register){<label
-        >Seu nome<input
-          name="displayName"
-          [(ngModel)]="displayName"
-          required
-          maxlength="80"
-          autocomplete="name" /></label
-      >}<label
-        >E-mail<input
-          name="email"
-          type="email"
-          [(ngModel)]="email"
-          required
-          autocomplete="email" /></label
-      ><label
-        >Senha<input
-          name="password"
-          type="password"
-          [(ngModel)]="password"
-          required
-          [minlength]="register?10:1"
-          [attr.autocomplete]="register?'new-password':'current-password'" /></label
-      >@if(register){<small
-        >Use pelo menos 10 caracteres. Não utilize sua senha pessoal na
-        demonstração.</small
-      >}<button class="primary wide" [disabled]="busy()">
-        {{busy()?'Aguarde…':register?'Criar minha conta':'Entrar'}}
-      </button>
-    </form>
-    <button class="text-button" (click)="register=!register;error.set('')">
-      {{register?'Já tenho uma conta':'Quero criar minha conta'}}
-    </button>
-  </section>
-</div>
-} @if(shareOpen){
+@if(shareOpen){
 <div class="overlay">
   <section
     class="modal"
