@@ -51,11 +51,14 @@ export class Auth {
 }
 
 export type FilterId = 'normal' | 'luz-azul' | 'deuteranopia' | 'protanopia' | 'tritanopia' | 'contraste';
-export const THEMES = [
+export const THEMES: { id: string; name: string; desc: string; plus: boolean; swatch?: string[] }[] = [
   { id: 'padrao', name: 'Padrão', desc: 'Limpo e calmo, em azul-noite', plus: false },
   { id: 'jornal', name: 'Jornal antigo', desc: 'Papel envelhecido e serifa clássica', plus: true },
   { id: 'editorial', name: 'Editorial', desc: 'Preto no branco, linhas finas', plus: true },
   { id: 'streaming', name: 'Streaming', desc: 'Imersivo, com cores vivas', plus: true },
+  { id: 'aurora', name: 'Aurora', desc: 'Gradiente violeta, rosa e laranja', plus: true, swatch: ['#6D28D9', '#BE185D', '#C2410C'] },
+  { id: 'oceano', name: 'Oceano', desc: 'Gradiente azul profundo e verde-água', plus: true, swatch: ['#1D4ED8', '#0369A1', '#0F766E'] },
+  { id: 'por-do-sol', name: 'Pôr do sol', desc: 'Gradiente vermelho, laranja e magenta', plus: true, swatch: ['#BE123C', '#C2410C', '#9D174D'] },
 ];
 export const FILTERS: [FilterId, string][] = [['normal', 'Normal'], ['luz-azul', 'Conforto noturno (luz azul)'], ['deuteranopia', 'Deuteranopia'], ['protanopia', 'Protanopia'], ['tritanopia', 'Tritanopia'], ['contraste', 'Alto contraste']];
 

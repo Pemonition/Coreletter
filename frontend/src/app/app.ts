@@ -9,7 +9,7 @@ import { Look } from './look';
   <div class="shell min-h-screen bg-paper text-ink">
     <header class="sticky top-0 z-30 bg-paper border-b border-line pt-[env(safe-area-inset-top)]">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-wrap items-center gap-x-5">
-        <a routerLink="/" class="order-1 py-3 font-serif text-xl sm:text-2xl font-bold tracking-tight">Coreletter</a>
+        <a routerLink="/" class="order-1 py-3 font-serif text-xl sm:text-2xl font-bold tracking-tight"><span class="grad-text">Coreletter</span></a>
         <div class="order-2 md:order-3 ml-auto flex items-center gap-2 text-sm">
           @if (auth.usage(); as u) { <span class="text-muted hidden lg:inline">{{ u.planName }}: {{ u.used }} de {{ u.quota }} comparações</span> }
           <button class="min-h-10 px-3 rounded-ctl border border-line" (click)="theme.open.set(true)">Aparência</button>

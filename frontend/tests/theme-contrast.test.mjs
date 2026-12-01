@@ -8,7 +8,7 @@ function luminance(hex) {
 }
 const ratio = (a,b) => (Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
 test('theme text and accent buttons meet WCAG AA for normal text', () => {
-  let count = 0;
+  let count = 0, gradients = 0;
   for (const [,selector,body] of css.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
     const vars = Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[a-f\d]{6})/gi)].map(m=>[m[1],m[2]]));
     if (!vars.accent || !vars.paper) continue;
@@ -16,7 +16,14 @@ test('theme text and accent buttons meet WCAG AA for normal text', () => {
     assert.ok(ratio(vars.accent,foreground)>=4.5, `${selector}: accent button`);
     for (const text of ['ink','muted']) for (const bg of ['paper','surface'])
       assert.ok(ratio(vars[text],vars[bg])>=4.5, `${selector}: ${text} on ${bg}`);
+    // Gradiente: o texto do botão fica legível em todas as paradas, e o título em gradiente também, sobre papel e superfície.
+    for (const stop of ['g1','g2','g3']) if (vars[stop]) {
+      assert.ok(ratio(vars[stop],foreground)>=4.5, `${selector}: button text on ${stop}`);
+      for (const bg of ['paper','surface']) assert.ok(ratio(vars[stop],vars[bg])>=4.5, `${selector}: ${stop} title on ${bg}`);
+      gradients++;
+    }
     count++;
   }
-  assert.equal(count,8);
+  assert.equal(count,14);
+  assert.equal(gradients,18);
 });

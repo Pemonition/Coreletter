@@ -829,7 +829,8 @@ textarea {
 .sidebar > button.active { color: var(--accent); }
 .primary {
   background: var(--accent);
-  color: var(--paper);
+  background-image: var(--grad);
+  color: var(--on-accent);
   box-shadow: var(--shadow);
 }
 .primary:hover {
@@ -837,6 +838,7 @@ textarea {
 }
 .hero {
   background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  background-image: var(--grad-soft);
   border-color: var(--line);
 }
 .hero p,

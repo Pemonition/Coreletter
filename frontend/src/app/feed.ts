@@ -7,7 +7,7 @@ import { StoryBlock } from './story';
 @Component({
   selector: 'app-feed', standalone: true, imports: [StoryBlock, DatePipe, NewsIllustration],
   template: `
-  <h1 class="text-3xl sm:text-5xl font-bold max-w-2xl">A mesma notícia, vários veículos.</h1>
+  <h1 class="text-3xl sm:text-5xl font-bold max-w-2xl"><span class="grad-text">A mesma notícia, vários veículos.</span></h1>
   <p class="mt-3 text-muted max-w-xl">Fontes escolhidas a dedo, lado a lado. Sem curtidas, sem comentários, sem anúncios entre uma notícia e outra.</p>
   <div class="mt-5 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto sm:flex-wrap pb-1 text-sm" role="group" aria-label="Filtrar por tema">
     <button (click)="pick('')" [attr.aria-pressed]="topic() === ''" [class]="chip(topic() === '')">Todos os temas</button>

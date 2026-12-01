@@ -1,5 +1,14 @@
 # Estado da base automatizada
 
+## Temas com gradiente — 2026-12-01
+
+Sugestão do professor na apresentação de 01/12 ("diferencial visual: paleta de cores com gradiente", registrada no grupo por Davidy e Lindomar). O post de referência no X não pôde ser aberto pela rede da sessão de IA; as paletas são originais e podem ser ajustadas quando a equipe trouxer as cores do post.
+
+- Três temas Plus novos: Aurora (violeta → rosa → laranja), Oceano (azul → verde-água) e Pôr do sol (vermelho → laranja → magenta), cada um com claro e escuro, em `frontend/src/styles.css` (`--g1..--g3`).
+- Gradiente em botões de destaque, logotipo e títulos principais (`.grad-text`), destaque do Meu radar, brilho suave no fundo e linha do cabeçalho. Nos temas antigos as paradas são a própria cor de destaque: visual inalterado.
+- `tests/theme-contrast.test.mjs` passou a exigir AA (4,5:1) de cada parada contra o texto do botão, o papel e a superfície: 14 blocos de tema e 18 paradas verificados. Em `forced-colors` o gradiente é desligado.
+- Não mexe no card de vídeo nem no popup do player (issue #70, com Davidy). Ilustração dos cards no modo escuro ainda tem faixas laterais claras; fica para a #70.
+
 ## Painel administrativo — 2026-12-01 (branch `ccr-126350d8-31mtc1`)
 
 Pedido do Hugo (tech lead), que confirmou a mudança de API. O banco de produção foi migrado para o **Neon** (informado pelo Hugo; a URL fica só no Render e no secret `INGESTAO_DATABASE_URL`, nunca no repositório). O `coreletter-db` suspenso do Render não é mais o banco usado.
