@@ -23,7 +23,7 @@ export class ThemeService {
 
       const root = document.documentElement;
       root.setAttribute('data-theme', t);
-      
+
       if (dark) {
         root.classList.add('dark');
       } else {

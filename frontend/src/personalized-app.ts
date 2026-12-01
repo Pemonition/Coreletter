@@ -70,7 +70,7 @@ interface PersonalizedFeed {
   pageSize: number;
   total: number;
 }
- 
+
 interface Usage {
   planName: string;
   used: number;
@@ -189,7 +189,7 @@ export class PersonalizedApp {
     this.loading.set(true);
     this.error.set("");
     try {
-    
+
       if (this.view === "stories") {
   const params = new URLSearchParams({
     minSources: "2",
@@ -339,7 +339,7 @@ export class PersonalizedApp {
       this.comparing.set("");
     }
   }
- 
+
   select(view: string) {
     if (!["feed", "stories"].includes(view) && !this.user()) {
       this.authOpen = true;
@@ -510,4 +510,3 @@ export class PersonalizedApp {
     }
   }
 }
-

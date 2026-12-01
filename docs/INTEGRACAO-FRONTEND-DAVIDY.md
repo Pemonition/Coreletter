@@ -30,4 +30,3 @@ No ensaio humano, verificar: entrada, cadastro e saída; filtros e comparação;
 ## Resultado da preparação
 
 Build Angular de produção aprovado (419,47 kB iniciais). Testes .NET locais: 246 aprovados, 15 ignorados por dependerem de PostgreSQL. No navegador local, confirmados feed multitema, abertura do painel de aparência e navegação para /personalizado com Histórias, comunidade e salvos. A API não estava em execução nesse teste visual: os erros de rede foram exibidos; login, onboarding autenticado e reprodução real não foram validados nesta sessão. Conferir também a CI com PostgreSQL e container na PR.
-

@@ -10,7 +10,7 @@ import { AuthService } from '../services/auth.service';
   imports: [CommonModule, FormsModule, RouterLink],
   template: `
     <div class="min-h-[calc(100vh-80px)] grid grid-cols-1 lg:grid-cols-2">
-      
+
       <!-- Left Showcase -->
       <div class="hidden lg:flex flex-col justify-between p-16 bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] relative overflow-hidden">
         <div class="space-y-4 relative z-10">
