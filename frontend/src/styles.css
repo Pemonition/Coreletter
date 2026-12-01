@@ -45,3 +45,5 @@ html[data-theme=aurora] header,html[data-theme=oceano] header,html[data-theme=po
   html[data-theme=aurora] .grad-text,html[data-theme=oceano] .grad-text,html[data-theme=por-do-sol] .grad-text{background-image:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 }
 @media (forced-colors:active){.bg-accent{background-image:none}.grad-text{color:CanvasText!important;background:none!important}}
+/* Modal aberto: trava a rolagem da página sem deslocar o layout (a barra já é reservada por scrollbar-gutter). */
+html.modal-open,html.modal-open body{overflow:hidden}

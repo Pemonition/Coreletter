@@ -41,7 +41,9 @@ export class Auth {
   private api = inject(Api);
   user = signal<User | null>(null);
   usage = signal<Usage | null>(null);
-  constructor() { this.refresh(); }
+  // Resolve quando a sessão inicial (/auth/me) foi verificada. Telas que dependem do usuário aguardam isto.
+  readonly ready: Promise<void>;
+  constructor() { this.ready = this.refresh(); }
   async refresh() {
     try { this.user.set(await this.api.me()); this.usage.set(await this.api.usage().catch(() => null)); }
     catch { this.user.set(null); this.usage.set(null); }
@@ -94,6 +96,25 @@ export class Saved {
   toggle(it: Item) {
     this.items.update(l => this.has(it.id) ? l.filter(i => i.id !== it.id) : [it, ...l]);
     localStorage.setItem('cl_saved', JSON.stringify(this.items()));
+  }
+}
+
+export interface VideoRequest { title: string; url: string; durationSeconds?: number | null; transcript?: string | null }
+
+// Estado do player em modal. O componente <app-video-modal> (montado uma vez no App) lê este sinal.
+@Injectable({ providedIn: 'root' })
+export class VideoPlayer {
+  current = signal<VideoRequest | null>(null);
+  private opener: HTMLElement | null = null;
+  open(v: VideoRequest) {
+    this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.current.set(v);
+  }
+  close() {
+    this.current.set(null);
+    // Devolve o foco ao botão que abriu o modal (acessibilidade por teclado/leitor de tela).
+    const el = this.opener; this.opener = null;
+    if (el?.isConnected) queueMicrotask(() => el.focus());
   }
 }
 

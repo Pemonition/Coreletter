@@ -2,9 +2,10 @@ import { Component, inject } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { Auth, Theme, Saved } from './core';
 import { Look } from './look';
+import { VideoModal } from './video-modal';
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [RouterOutlet, RouterLink, RouterLinkActive, Look],
+  selector: 'app-root', standalone: true, imports: [RouterOutlet, RouterLink, RouterLinkActive, Look, VideoModal],
   template: `
   <div class="shell min-h-screen bg-paper text-ink">
     <header class="sticky top-0 z-30 bg-paper border-b border-line pt-[env(safe-area-inset-top)]">
@@ -29,6 +30,7 @@ import { Look } from './look';
     <footer class="max-w-5xl mx-auto px-4 sm:px-6 pb-10 text-xs text-muted">Concordância entre veículos não prova que a informação é correta, e divergência não prova que alguém errou. O Coreletter mostra as fontes lado a lado; a conclusão é sua.</footer>
   </div>
   @if (theme.filter() === 'luz-azul') { <div class="fixed inset-0 z-50 pointer-events-none" style="background:rgba(245,158,11,.14)"></div> }
-  @if (theme.open()) { <app-look /> }`,
+  @if (theme.open()) { <app-look /> }
+  <app-video-modal />`,
 })
 export class App { auth = inject(Auth); theme = inject(Theme); saved = inject(Saved); }
