@@ -1,0 +1,36 @@
+import { Component, inject, signal, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Api, Auth, PlanDto } from './core';
+
+@Component({
+  selector: 'app-plans', standalone: true, imports: [RouterLink],
+  template: `
+  <h1 class="text-4xl font-bold">Planos</h1>
+  <p class="mt-2 text-muted max-w-xl">Ler o feed e ver comparações já feitas é grátis. O plano define quantas comparações novas você pede por mês e quais temas visuais pode usar.</p>
+  @if (err()) { <p class="mt-6 text-diff" role="alert">Não foi possível carregar os planos agora. Atualize a página.</p> }
+  <div class="mt-8 grid sm:grid-cols-2 gap-6">
+    @for (p of plans(); track p.id) {
+      <section class="border border-ink rounded-ctl p-6" [class.bg-surface]="p.id === 'plus'">
+        <h2 class="text-2xl font-bold">{{ p.name }}</h2>
+        <p class="mt-2 font-serif text-3xl font-bold">{{ price(p.monthlyPrice) }}<span class="font-sans text-sm font-normal text-muted"> por mês</span></p>
+        <ul class="mt-4 space-y-2 text-sm">
+          <li>{{ p.monthlyComparisons }} comparações novas por mês</li>
+          <li>{{ p.id === 'plus' ? 'Todos os temas visuais' : 'Apenas o tema padrão' }}</li>
+          <li>Modo claro e escuro, e filtros de acessibilidade</li>
+        </ul>
+        <div class="mt-6 text-sm">
+          @if (current() === p.id) { <b>Seu plano atual</b> }
+          @else if (!auth.user()) { <a routerLink="/entrar" class="inline-block px-4 py-2 rounded-ctl bg-accent text-paper font-medium">Criar conta</a> }
+          @else if (p.monthlyPrice > 0) { <p class="text-muted">O pagamento ainda não está disponível nesta versão. Para testar o Plus, peça a um administrador que altere o seu plano.</p> }
+        </div>
+      </section>
+    }
+  </div>`,
+})
+export class Plans implements OnInit {
+  private api = inject(Api); auth = inject(Auth);
+  plans = signal<PlanDto[]>([]); err = signal(false);
+  current = () => this.auth.usage()?.planId;
+  price = (n: number) => (n === 0 ? 'R$ 0' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
+  async ngOnInit() { try { this.plans.set((await this.api.plans()).plans); } catch { this.err.set(true); } }
+}
