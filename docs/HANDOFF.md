@@ -1,19 +1,18 @@
 # Estado da base automatizada
 
-## Feed personalizado em vídeo — 2026-11-30
+## Estado atual — feed pessoal com vídeo — 2026-12-01
 
-- Base conferida: `origin/main` em `51b2be1`; a PR #60 já está integrada. A tela inicial da main é “Histórias e fontes”; o feed da comunidade continua em aba separada.
-- Verificação somente de leitura no Render: página inicial `200`; `/api/health/ready` retornou `ready`; `/api/stories?minSources=2` retornou 103 histórias.
-- Avaliação de produto e arquitetura em `docs/AVALIACAO-UX-FEED-PERSONALIZADO-2026-11-30.md`. Nesta branch há onboarding de interesses no backend, feed por conta e geração de MP4 vertical por manchetes de histórias corroboradas.
-- Contrato em `docs/contratos/interesses-v1.md`; endpoints `GET /topics`, `GET/PUT /me/interests`, `GET /me/feed` e `GET /videos/{storyId}`; migrações `MemberInterests` e `StoryVideoAssets`.
-- Worker `--gerar-videos` chama HyperFrames via Docker, armazena MP4 de até 3 MiB no PostgreSQL existente e remove ativos após 72 horas. O workflow de ingestão roda até quatro vídeos por lote após a coleta, se `INGESTAO_DATABASE_URL` estiver configurado.
-- O feed filtra histórias pelos interesses, usa o conjunto geral sem seleção e só oferece player quando o vídeo está pronto. O render usa manchetes e fontes; não gera narração nem resumo factual por IA.
-- `dotnet build backend/RadarPlural.Worker/RadarPlural.Worker.csproj -c Release --no-restore` passou; `dotnet test backend/RadarPlural.slnx -c Release --no-restore` passou com 261 aprovados, zero falhas e zero ignorados, usando PostgreSQL temporário.
-- Render HyperFrames local verificado de ponta a ponta: composição de 16 s, Worker marcou `ready` e salvou 1,140,768 bytes no PostgreSQL; `GET /api/videos/{storyId}` respondeu 200 `video/mp4` com o mesmo conteúdo. Smoke test com dados fictícios; não gravou no Render.
-- Não houve push, merge nem deploy ainda. Hugo autorizou publicar após as verificações; o Render muda somente após merge na `main` e deploy automático. A CI e o workflow agendado ainda precisam confirmar ambiente/segredo do repositório.
-- Agenda a confirmar: `planning/now.md` registra ensaio com o professor em 30/11 e apresentação final em 04/12; a solicitação atual menciona uma revisão amanhã.
+- `origin/main` inclui a PR “Personalized feed with HyperFrames story videos” (merge `e5ce9ab`). Render publicou essa base: página e bundle frontend respondem `200`; a API está pronta.
+- O workflow de produção gerou quatro vídeos HyperFrames no PostgreSQL do Render, sem falhas. Os quatro endpoints públicos foram consultados e retornaram `200 video/mp4` com os bytes esperados; execução registrada no GitHub Actions.
+- API: `GET /topics`, `GET/PUT /me/interests`, `GET /me/feed` e `GET /videos/{storyId}`. Migrações `MemberInterests` e `StoryVideoAssets`.
+- Worker `--gerar-videos` chama HyperFrames via Docker, armazena MP4 de até 3 MiB no PostgreSQL existente e remove ativos após 72 horas. O workflow de ingestão gera até quatro vídeos por lote.
+- O backend aplica os interesses salvos ao feed. Os MP4 são composições verticais de manchetes/fontes, sem narração factual gerada por IA.
+- Verificações locais da entrega anterior: build .NET Release sem avisos/erros; 261 testes .NET e 17 testes do gerador aprovados com PostgreSQL temporário; render e Worker/API ponta a ponta.
+- **Trabalho em andamento:** conectar a interface Angular à escolha persistida de interesses e ao feed/player. Branch `codex/coreletter-video-feed-ui-2026-11-30`; `npm ci` e build Angular de produção passaram. Ainda não há PR nem deploy desta interface. Depois do merge, verificar cadastro, preferências, feed e player no Render.
+- A avaliação inicial continua em `docs/AVALIACAO-UX-FEED-PERSONALIZADO-2026-11-30.md` como fotografia da UI antes da implementação.
+- Agenda: `planning/now.md` registra ensaio do professor em 30/11 e apresentação final em 04/12; confirme a data exata antes da banca.
 
-## Estado vigente — `fix/49-ajustes` (26/11/2026)
+## Histórico: `fix/49-ajustes` (26/11/2026)
 
 Ajustes D1 e D2 (`correcao_49.md`):
 - **D1 (`chave_reutilizada`)**: `CompareStory` passou a retornar `chave_reutilizada` quando `ReserveResult.AlreadyReserved` ocorre sem resultado em cache; `POST /api/comparisons` mapeia para HTTP `409` em `ProblemDetails` com `code: "chave_reutilizada"` (mantendo `error` para compatibilidade). `scripts/Test-Comparisons.ps1`, `backend/API.md`, `docs/contratos/comparacao-v1.md` e `docs/RENTABILIDADE.md` atualizados. Pendente: avisar `@LindomarSSJ` para exibir mensagem própria no frontend para o novo `code`.
