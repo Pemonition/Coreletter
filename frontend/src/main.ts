@@ -7,6 +7,7 @@ import { Feed } from './app/feed';
 import { SavedPage } from './app/saved';
 import { Login } from './app/login';
 import { Plans } from './app/plans';
+import { AdminPage } from './app/admin';
 
 bootstrapApplication(App, {
   providers: [
@@ -16,6 +17,7 @@ bootstrapApplication(App, {
       { path: 'planos', component: Plans },
       { path: 'entrar', component: Login },
       { path: 'personalizado', component: PersonalizedApp },
+      { path: 'admin', component: AdminPage },
       { path: '**', redirectTo: '' },
     ]),
     provideHttpClient(),

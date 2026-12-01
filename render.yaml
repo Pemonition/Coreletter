@@ -22,6 +22,7 @@ services:
       # Usa X-Forwarded-For/Proto do proxy do Render (IP real no rate limit, esquema https).
       - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
         value: "true"
-      # E-mail de uma conta JÁ cadastrada que deve virar administradora; preenchido no painel.
+      # E-mail(s) de conta(s) JÁ cadastrada(s) que devem virar administradoras (vírgula entre eles); preenchido no painel.
+      # Viram admin + plano Plus a cada inicialização. Guia: docs/PAINEL-ADMIN.md.
       - key: BootstrapAdminEmail
         sync: false

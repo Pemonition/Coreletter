@@ -61,7 +61,7 @@ Para mostrar o projeto sem abrir três terminais: com o `.env` criado (passo aci
 docker compose up --build
 ```
 
-Abra http://localhost:8080 (API e Angular na mesma imagem do Render; documentação da API em http://localhost:8080/docs). A API só sobe depois que o banco responde, e o `docker compose ps` mostra `healthy` quando ela já alcança o banco. Para a conta de administração, cadastre a conta na tela, coloque `BootstrapAdminEmail=<o e-mail>` no `.env` e rode `docker compose up -d api` (o log diz se a promoção aconteceu). Para coletar notícias para esse banco, rode o coletor como na seção abaixo. Para parar: `docker compose stop`.
+Abra http://localhost:8080 (API e Angular na mesma imagem do Render; documentação da API em http://localhost:8080/docs). A API só sobe depois que o banco responde, e o `docker compose ps` mostra `healthy` quando ela já alcança o banco. Para a conta de administração, cadastre a conta na tela, coloque `BootstrapAdminEmail=<o e-mail>` no `.env` (aceita vários, separados por vírgula; ver [painel administrativo](docs/PAINEL-ADMIN.md)) e rode `docker compose up -d api` (o log diz se a promoção aconteceu). Para coletar notícias para esse banco, rode o coletor como na seção abaixo. Para parar: `docker compose stop`.
 
 Para desenvolver (recarga automática do Angular, depuração da API), continue com os scripts acima.
 
