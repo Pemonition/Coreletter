@@ -171,3 +171,11 @@ Branch `feat/demo-plans-20261201`: script `Prepare-DemoPlans.ps1` autentica admi
 ## Aparência acessível — branch de 02/12/2026
 
 `fix/appearance-accessibility-20261202` parte da main após as PRs #71/#72/#73. Preserva cards/player de Davidy e gradientes; painel Aparência passa a `<dialog>.showModal()`, fundo inerte, fechamento/retorno do foco, estados textuais e reflow mobile. Feedback do ZIP e issues #67/#70 conciliado sem copiar o chat; critérios, testes e decisões pendentes em `QA-APARENCIA-2026-12-02.md`. Não muda API, quota, acesso público, contas ou deploy. Testes de navegador usam somente API fictícia.
+
+## Feed compacto e temas — branch `feat/professor-feed-density-20261202`
+
+- Linha do tempo antes das histórias; oito notícias inicialmente visíveis e controle para expandir/recolher. Manchetes das fontes ficam dentro de `<details>`, com a contagem exposta no resumo.
+- Os temas Jornal, Editorial, Streaming, Oceano e Pôr do sol alteram a composição dos cards além das cores. Preserva o comportamento responsivo e modo de cores forçadas.
+- Escopo em `frontend/src/app/feed.ts`, `frontend/src/app/story.ts` e `frontend/src/styles.css`. Sem mudanças de API.
+- Validação local: `git diff --check` passou. Build/testes Angular não foram executados nesta entrega; revisar visualmente e conferir filtros, comparação, teclado e mobile antes do merge.
+- A apresentação TCC está em `docs/apresentacao/Coreletter-Apresentacao-TCC-2026-12.pptx` na cópia local; não faz parte desta branch de código. Rascunhos de outras sugestões permanecem em arquivo local fora do repositório.
