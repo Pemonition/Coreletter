@@ -1,10 +1,10 @@
 # Contrato de interesses v1
 
-**Estado:** endpoints de interesses e feed implementados nesta branch; ainda não integrados nem publicados.
+**Estado:** contrato existente na main; extensão compatível de esportes e catálogo versionado na branch de 02/12/2026, aguardando revisão/publicação.
 
 **Data:** 2026-11-30
 
-**Fonte do catálogo:** `RadarPlural.Ingestion.SourceCatalog.Areas`.
+**Fonte do catálogo:** `RadarPlural.Ingestion/topics.json`, incorporado ao assembly por `TopicCatalog` e exposto por `SourceCatalog.Areas`.
 
 ## Objetivo
 
@@ -38,7 +38,8 @@ Lista os temas reconhecidos pelo catálogo atual, na ordem definida pelo backend
     { "id": "espaco", "label": "Espaço" },
     { "id": "curiosidades", "label": "Curiosidades" },
     { "id": "brasil-e-mundo", "label": "Brasil e mundo" },
-    { "id": "economia", "label": "Economia" }
+    { "id": "economia", "label": "Economia" },
+    { "id": "esportes", "label": "Esportes" }
   ]
 }
 ```

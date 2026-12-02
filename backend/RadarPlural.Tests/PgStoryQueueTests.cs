@@ -19,6 +19,15 @@ public sealed class IntegrationFactAttribute : FactAttribute
     }
 }
 
+public sealed class IntegrationTheoryAttribute : TheoryAttribute
+{
+    public IntegrationTheoryAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("INTEGRATION_DATABASE_URL")))
+            Skip = "Defina INTEGRATION_DATABASE_URL para testes PostgreSQL descartáveis.";
+    }
+}
+
 // Cria um banco temporário, aplica as migrações reais da API e apaga no fim.
 public sealed class PostgresFixture : IAsyncLifetime
 {

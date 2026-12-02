@@ -82,5 +82,10 @@
   { "id": "exame", "name": "Exame", "url": "https://exame.com/feed/", "topic": "economia", "language": "pt", "kind": "jornalismo",
     "reason": "Revista de negócios e economia, com cobertura de empresas e mercado de tecnologia." },
   { "id": "infomoney", "name": "InfoMoney", "url": "https://www.infomoney.com.br/feed/", "topic": "economia", "language": "pt", "kind": "jornalismo",
-    "reason": "Portal de economia e finanças com cobertura diária de mercado; cruza com notícias de empresas de tecnologia." }
+    "reason": "Portal de economia e finanças com cobertura diária de mercado; cruza com notícias de empresas de tecnologia." },
+  // Esportes: feeds públicos verificados em 02/12/2026, sem contornar bloqueios.
+  { "id": "espn-br-esportes", "name": "ESPN Brasil — Futebol", "url": "https://www.espn.com.br/rss/futebol.xml", "topic": "esportes", "language": "pt", "kind": "jornalismo",
+    "reason": "Redação esportiva em português, com cobertura de futebol brasileiro e internacional e RSS público do próprio veículo." },
+  { "id": "rtp-desporto", "name": "RTP — Desporto", "url": "https://www.rtp.pt/noticias/rss/desporto", "topic": "esportes", "language": "pt", "kind": "jornalismo",
+    "reason": "Jornalismo esportivo da emissora pública portuguesa, com modalidades diversas e perspectiva independente da ESPN." }
 ]

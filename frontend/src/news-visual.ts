@@ -1,4 +1,5 @@
 const topics: Record<string, { key: string; label: string }> = {
+  esportes: { key: 'esportes', label: 'Esportes' },
   ia: { key: 'ia', label: 'Inteligência artificial' },
   tecnologia: { key: 'tecnologia', label: 'Tecnologia' },
   ciencia: { key: 'ciencia', label: 'Ciência' },

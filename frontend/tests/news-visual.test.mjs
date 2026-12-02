@@ -13,6 +13,6 @@ test('unknown or hostile topics use a local generic illustration', () => {
   }
 });
 test('all product topics have a related illustration', () => {
-  for (const key of ['ia','tecnologia','ciencia','espaco','economia','brasil-e-mundo','curiosidades'])
+  for (const key of ['ia','tecnologia','ciencia','espaco','economia','brasil-e-mundo','curiosidades','esportes'])
     assert.equal(newsVisual(key).key,key);
 });

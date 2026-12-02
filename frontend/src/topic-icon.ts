@@ -14,6 +14,9 @@ import { newsVisual } from './news-visual';
     <span class="chip" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
         @switch (key()) {
+          @case ('esportes') {
+            <circle cx="12" cy="12" r="9"/><path d="m12 7 5 4-2 6H9l-2-6zM12 3v4M3.5 9 7 11M6 19l3-2M18 19l-3-2M20.5 9 17 11"/>
+          }
           @case ('ia') {
             <rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>
             <path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/>

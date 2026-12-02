@@ -120,15 +120,9 @@ export class PersonalizedApp {
   view = "stories";
   topic = "";
   storyTopic = "";
-  storyTopics = [
-  { value: "tecnologia", label: "Tecnologia" },
-  { value: "ia", label: "Inteligência artificial" },
-  { value: "ciencia", label: "Ciência" },
-  { value: "espaco", label: "Espaço" },
-  { value: "economia", label: "Economia" },
-  { value: "brasil-e-mundo", label: "Brasil e mundo" },
-  { value: "curiosidades", label: "Curiosidades" },
-  ];
+  get storyTopics() {
+    return this.topicOptions().map(t => ({ value: t.id, label: t.label }));
+  }
   type = "";
   page = 1;
   total = 0;
@@ -191,6 +185,11 @@ export class PersonalizedApp {
       } catch (e) {
         this.fail(e);
       }
+    } else {
+      try {
+        const catalog = await this.api<{ items: TopicOption[] }>("/topics");
+        this.topicOptions.set(catalog.items);
+      } catch (e) { this.fail(e); }
     }
     await this.load();
   }

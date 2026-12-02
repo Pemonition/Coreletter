@@ -171,3 +171,8 @@ Branch `feat/demo-plans-20261201`: script `Prepare-DemoPlans.ps1` autentica admi
 ## Aparência acessível — branch de 02/12/2026
 
 `fix/appearance-accessibility-20261202` parte da main após as PRs #71/#72/#73. Preserva cards/player de Davidy e gradientes; painel Aparência passa a `<dialog>.showModal()`, fundo inerte, fechamento/retorno do foco, estados textuais e reflow mobile. Feedback do ZIP e issues #67/#70 conciliado sem copiar o chat; critérios, testes e decisões pendentes em `QA-APARENCIA-2026-12-02.md`. Não muda API, quota, acesso público, contas ou deploy. Testes de navegador usam somente API fictícia.
+
+
+## Esportes e cobertura de vídeo — branch de 02/12/2026
+
+`feat/sports-interest-coverage-20261202`: catálogo versionado `topics.json`, Esportes com feeds ESPN/RTP, filtros dinâmicos e seletor de candidatos `PgVideoCandidates` priorizando temas seguidos/menos atendidos. Mantém lote, idade, cooldown e claim. Sem migração, API incompatível, novas APIs pagas ou render por usuário. Critérios, extensão e limites em `INTERESSES-E-COBERTURA.md`. 286 testes .NET passaram com PostgreSQL descartável; os dois feeds passaram no Worker dry-run. Nenhum deploy, ingestão em produção ou MP4 novo produzido nesta validação. Administração/premium fica para incremento posterior: código base já existe em Admin.cs.

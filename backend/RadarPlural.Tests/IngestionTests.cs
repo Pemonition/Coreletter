@@ -309,6 +309,16 @@ public class SourceCatalogTests
         Assert.Equal(["g1.globo.com", "tecnoblog.net"], SourceCatalog.AllowedHosts(sources).Order());
     }
 
+    [Fact]
+    public void SportsCanBeCuratedAndExposedAsAnInterest()
+    {
+        var source = Assert.Single(SourceCatalog.Parse("""
+            [{ "id": "esporte-teste", "name": "Esporte teste", "url": "https://example.org/rss", "topic": "esportes", "language": "pt", "kind": "jornalismo", "reason": "Cobertura esportiva de teste com fontes identificadas." }]
+            """));
+        Assert.Equal("esportes", source.Topic);
+        Assert.Equal("Esportes", SourceCatalog.Areas["esportes"]);
+    }
+
     [Theory]
     [InlineData("""[{ "id": "a", "name": "A", "url": "http://example.org/feed", "topic": "tecnologia", "language": "pt", "kind": "jornalismo", "reason": "Fonte de teste com um motivo de escolha suficiente." }]""")]          // sem https
     [InlineData("""[{ "id": "a", "name": "A", "url": "https://127.0.0.1/feed", "topic": "tecnologia", "language": "pt", "kind": "jornalismo", "reason": "Fonte de teste com um motivo de escolha suficiente." }]""")]          // IP literal
@@ -383,7 +393,7 @@ public class SourceCurationTests
     }
 
     [Theory]
-    [InlineData("\"topic\": \"ciencia\"", "\"topic\": \"esportes\"", "área")]        // área fora da lista
+    [InlineData("\"topic\": \"ciencia\"", "\"topic\": \"tema-inexistente\"", "área")]        // área fora da lista
     [InlineData("\"language\": \"pt\"", "\"language\": \"portugues\"", "idioma")]     // idioma fora do formato
     [InlineData("\"kind\": \"universidade\"", "\"kind\": \"influenciador\"", "tipo")] // tipo fora da lista
     [InlineData("\"Jornal de universidade pública com fontes citadas.\"", "\"Boa.\"", "motivo")] // motivo curto demais
