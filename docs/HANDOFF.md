@@ -176,3 +176,10 @@ Branch `feat/demo-plans-20261201`: script `Prepare-DemoPlans.ps1` autentica admi
 ## Esportes e cobertura de vídeo — branch de 02/12/2026
 
 `feat/sports-interest-coverage-20261202`: catálogo versionado `topics.json`, Esportes com feeds ESPN/RTP, filtros dinâmicos e seletor de candidatos `PgVideoCandidates` priorizando temas seguidos/menos atendidos. Mantém lote, idade, cooldown e claim. Sem migração, API incompatível, novas APIs pagas ou render por usuário. Critérios, extensão e limites em `INTERESSES-E-COBERTURA.md`. 286 testes .NET passaram com PostgreSQL descartável; os dois feeds passaram no Worker dry-run. Nenhum deploy, ingestão em produção ou MP4 novo produzido nesta validação. Administração/premium fica para incremento posterior: código base já existe em Admin.cs.
+## Feed compacto e temas — branch `feat/professor-feed-density-20261202`
+
+- Linha do tempo antes das histórias; oito notícias inicialmente visíveis e controle para expandir/recolher. Manchetes das fontes ficam dentro de `<details>`, com a contagem exposta no resumo.
+- Os temas Jornal, Editorial, Streaming, Oceano e Pôr do sol alteram a composição dos cards além das cores. Preserva o comportamento responsivo e modo de cores forçadas.
+- Escopo em `frontend/src/app/feed.ts`, `frontend/src/app/story.ts` e `frontend/src/styles.css`. Sem mudanças de API.
+- Validação local: `git diff --check` passou. Build/testes Angular não foram executados nesta entrega; revisar visualmente e conferir filtros, comparação, teclado e mobile antes do merge.
+- A apresentação TCC está em `docs/apresentacao/Coreletter-Apresentacao-TCC-2026-12.pptx` na cópia local; não faz parte desta branch de código. Rascunhos de outras sugestões permanecem em arquivo local fora do repositório.

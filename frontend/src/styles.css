@@ -54,3 +54,27 @@ html.modal-open,html.modal-open body{overflow:hidden}
 .appearance-dialog :focus-visible{outline:revert;outline-offset:3px}
 html:has(.appearance-dialog[open]),html:has(.appearance-dialog[open]) body{overflow:hidden}
 @media(forced-colors:active){.appearance-dialog{border-color:CanvasText}.appearance-dialog :focus-visible{outline:2px solid Highlight}}
+
+/* Os temas também mudam a composição da leitura, não apenas a paleta. */
+.story-card{min-width:0}
+.story-source-details summary{gap:.5rem;list-style-position:inside}
+.story-source-details[open] summary{color:var(--ink);font-weight:600}
+@media(min-width:768px){.story-grid app-story.story-feature{grid-column:span 2}}
+html[data-theme=jornal] .story-grid{grid-template-columns:minmax(0,1fr)}
+html[data-theme=jornal] .story-grid app-story.story-feature{grid-column:auto}
+html[data-theme=jornal] .story-card{border-inline-start:4px double var(--accent);box-shadow:6px 6px 0 color-mix(in srgb,var(--accent) 12%,var(--paper))}
+html[data-theme=editorial] .story-grid{grid-template-columns:minmax(0,1fr)}
+html[data-theme=editorial] .story-grid app-story.story-feature{grid-column:auto}
+html[data-theme=editorial] .story-card{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(14rem,.8fr);column-gap:1.5rem;border:0;border-top:3px solid var(--ink);border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+html[data-theme=editorial] .story-card>:first-child{grid-column:1/-1}
+html[data-theme=editorial] .story-card>h3{grid-column:1;grid-row:2}
+html[data-theme=editorial] .story-card>.story-source-details{grid-column:2;grid-row:2}
+html[data-theme=editorial] .story-card>button{grid-column:1;grid-row:3}
+html[data-theme=editorial] .story-card>section{grid-column:2;grid-row:3}
+html[data-theme=streaming] .story-card{border-width:2px;box-shadow:0 14px 34px -14px color-mix(in srgb,var(--accent) 38%,transparent)}
+@media(min-width:1200px){html[data-theme=oceano] .story-grid{grid-template-columns:repeat(3,minmax(0,1fr))}html[data-theme=oceano] .story-grid app-story.story-feature{grid-column:span 2}}
+html[data-theme=por-do-sol] .story-grid{grid-template-columns:minmax(0,1fr)}
+html[data-theme=por-do-sol] .story-grid app-story.story-feature{grid-column:auto}
+html[data-theme=por-do-sol] .story-card{border-inline-start:5px solid var(--accent);border-radius:0 1rem 1rem 0}
+@media(max-width:767px){html[data-theme=editorial] .story-card{grid-template-columns:minmax(0,1fr)}html[data-theme=editorial] .story-card>:first-child,html[data-theme=editorial] .story-card>h3,html[data-theme=editorial] .story-card>.story-source-details,html[data-theme=editorial] .story-card>button,html[data-theme=editorial] .story-card>section{grid-column:1;grid-row:auto}}
+@media(forced-colors:active){.story-card{box-shadow:none!important;border-color:CanvasText!important}}
