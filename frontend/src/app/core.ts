@@ -12,7 +12,6 @@ export interface Usage { planId: string; planName: string; used: number; quota: 
 export interface PlanDto { id: string; name: string; monthlyPrice: number; monthlyComparisons: number }
 export interface Page<T> { items: T[]; total: number }
 
-export const TOPICS: [string, string][] = [['tecnologia', 'Tecnologia'], ['ia', 'IA'], ['ciencia', 'Ciência'], ['espaco', 'Espaço'], ['curiosidades', 'Curiosidades'], ['brasil-e-mundo', 'Brasil e mundo'], ['economia', 'Economia']];
 
 const q = (o: Record<string, string | number>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null));
 
@@ -29,6 +28,7 @@ export class Api {
     const r = await firstValueFrom(this.h.post<{ comparison: Comparison }>('/api/comparisons', { storyId: id }, { headers: { 'Idempotency-Key': crypto.randomUUID() } }));
     return r.comparison;
   }
+  topics() { return firstValueFrom(this.h.get<{ items: { id: string; label: string }[] }>('/api/topics')); }
   plans() { return firstValueFrom(this.h.get<{ plans: PlanDto[] }>('/api/plans')); }
   me() { return firstValueFrom(this.h.get<User>('/api/auth/me')); }
   usage() { return firstValueFrom(this.h.get<Usage>('/api/me/usage')); }

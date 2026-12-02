@@ -30,27 +30,7 @@ public sealed class StoryVideoBatch(NpgsqlDataSource db, string repositoryRoot)
             """))
             await prune.ExecuteNonQueryAsync(ct);
 
-        var candidates = new List<Guid>();
-        await using (var query = db.CreateCommand("""
-            SELECT s."Id"
-            FROM "Stories" s
-            WHERE s."SourceCount" >= 2
-              AND s."LastPublishedAt" >= now() - interval '72 hours'
-              AND NOT EXISTS (
-                SELECT 1 FROM "StoryVideoAssets" v
-                WHERE v."StoryId" = s."Id"
-                  AND (v."Status" = 'ready'
-                    OR (v."Status" IN ('queued', 'processing') AND v."GeneratedAt" >= now() - interval '1 hour')
-                    OR (v."Status" = 'failed' AND v."GeneratedAt" >= now() - interval '6 hours'))
-              )
-            ORDER BY s."LastPublishedAt" DESC, s."Id"
-            LIMIT $1
-            """))
-        {
-            query.Parameters.AddWithValue(batchSize);
-            await using var reader = await query.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct)) candidates.Add(reader.GetGuid(0));
-        }
+        var candidates = await PgVideoCandidates.SelectAsync(db, batchSize, ct);
 
         var storyReader = new PgStoryReader(db);
         var completed = 0;

@@ -8,7 +8,7 @@ A legenda informa que é ilustração temática, não fotografia do aconteciment
 
 `news-visual.ts` escolhe somente temas permitidos; `news-illustration.ts` contém os desenhos locais compartilhados. Testes cobrem normalização de temas, nomes desconhecidos e entrada semelhante a URL/script. A CI executa esses testes e o build.
 
-## Quais histórias recebem vídeo hoje
+## Seleção de vídeos (atualizada na branch de 02/12/2026)
 
 Regra conferida em `StoryVideoBatch.cs` e `.github/workflows/ingestao.yml`:
 
@@ -16,7 +16,7 @@ Regra conferida em `StoryVideoBatch.cs` e `.github/workflows/ingestao.yml`:
 - Requer conexão de ingestão configurada; sem ela o workflow não grava nem gera vídeo.
 - A história deve ter pelo menos duas fontes; o worker confirma que são fontes distintas antes de renderizar.
 - A última publicação da história precisa estar nas últimas 72 horas.
-- Prioridade para as mais recentes, com identificador para desempate. Até quatro candidatas por lote; pode haver menos vídeos concluídos se houver falhas.
+- Na extensão de 02/12: temas seguidos recebem prioridade, com uma história por tema antes de repetir e preferência pelos temas menos recentemente atendidos; sem interesses, ordem global por novidade. Critérios em `INTERESSES-E-COBERTURA.md`. Até quatro candidatas por lote; pode haver menos vídeos concluídos se houver falhas.
 - Vídeo pronto é reutilizado. Em processamento/enfileirado há uma janela de uma hora; falhas aguardam seis horas antes de nova tentativa.
 - O MP4 precisa ter até 3 MiB. O estado pronto só é gravado depois da geração bem-sucedida.
 - A limpeza usa a idade da última publicação da história, não uma garantia de 72 horas completas após renderizar.

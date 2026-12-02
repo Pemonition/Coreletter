@@ -167,7 +167,7 @@
     <div class="feed-context">
       <span class="feed-mode">{{feed.mode==='interests'?'SELECIONADO PARA VOCÊ':'FEED GERAL'}}</span>
       @if(feed.topics.length){<span class="feed-topics">@for(topic of feed.topics;track topic){<span>{{topicName(topic)}}</span>}</span>}
-      <small>Vídeos de histórias das últimas 72 horas podem expirar.</small><p>Após a coleta, a cada 3 horas, são processadas até 4 histórias recentes com pelo menos 2 fontes distintas, priorizando as mais novas. Um vídeo pronto é compartilhado pelos leitores; os seus interesses selecionam o que aparece aqui.</p>
+      <small>Vídeos de histórias das últimas 72 horas podem expirar.</small><p>Após a coleta, a cada 3 horas, são processadas até 4 histórias recentes com pelo menos 2 fontes distintas, priorizando os temas seguidos que estão há mais tempo sem vídeo. Há alternância entre temas elegíveis; nenhum interesse garante geração imediata. Um vídeo pronto é compartilhado pelos leitores.</p>
     </div>
     <div class="personalized-feed">
       @for(item of feed.items; track item.id){

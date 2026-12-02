@@ -1,7 +1,7 @@
 import { TopicIcon } from '../topic-icon';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Api, Item, Saved, StoryDto, TOPICS, dayLabel } from './core';
+import { Api, Item, Saved, StoryDto, dayLabel } from './core';
 import { StoryBlock } from './story';
 
 @Component({
@@ -11,8 +11,9 @@ import { StoryBlock } from './story';
   <p class="mt-3 text-muted max-w-xl">Fontes escolhidas a dedo, lado a lado. Sem curtidas, sem comentários, sem anúncios entre uma notícia e outra.</p>
   <div class="mt-5 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto sm:flex-wrap pb-1 text-sm" role="group" aria-label="Filtrar por tema">
     <button (click)="pick('')" [attr.aria-pressed]="topic() === ''" [class]="chip(topic() === '')">Todos os temas</button>
-    @for (t of topics; track t[0]) { <button (click)="pick(t[0])" [attr.aria-pressed]="topic() === t[0]" [class]="chip(topic() === t[0])">{{ t[1] }}</button> }
+    @for (t of topics(); track t[0]) { <button (click)="pick(t[0])" [attr.aria-pressed]="topic() === t[0]" [class]="chip(topic() === t[0])">{{ t[1] }}</button> }
   </div>
+  @if (topicError()) { <p class="mt-2 text-sm text-muted" role="status">Não foi possível carregar os filtros. O feed geral continua disponível.</p> }
   @if (err()) { <p class="mt-8 p-4 rounded-card border border-diff text-diff" role="alert">{{ err() }}</p> }
   <div class="mt-4 min-h-6 text-sm text-muted" role="status" aria-live="polite">@if (loading()) { Buscando notícias no catálogo… }</div>
   @if (stories().length || news().length || !loading()) {
@@ -51,7 +52,8 @@ import { StoryBlock } from './story';
   }`,
 })
 export class Feed implements OnInit {
-  private api = inject(Api); saved = inject(Saved); topics = TOPICS;
+  private api = inject(Api); saved = inject(Saved); topics = signal<[string, string][]>([]);
+  topicError = signal(false);
   topic = signal(''); stories = signal<StoryDto[]>([]); news = signal<Item[]>([]); loading = signal(true); err = signal('');
   readonly timelineLimit = 8;
   expandedTimeline = signal(false);

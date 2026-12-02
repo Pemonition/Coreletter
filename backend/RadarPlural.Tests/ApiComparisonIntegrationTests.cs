@@ -91,14 +91,16 @@ public class ApiComparisonIntegrationTests(PostgresFixture pg)
         Assert.Equal("chave_reutilizada", body.RootElement.GetProperty("code").GetString());
     }
 
-    [IntegrationFact]
-    public async Task PersonalizedFeedUsesOwnInterestsAndReturnsStoredVideoMetadata()
+    [IntegrationTheory]
+    [InlineData("ia")]
+    [InlineData("esportes")]
+    public async Task PersonalizedFeedUsesOwnInterestsAndReturnsStoredVideoMetadata(string interest)
     {
         await ResetAsync();
         var generalStory = await SeedCorroboratedStoryAsync("general");
         var iaStory = await SeedCorroboratedStoryAsync("ia");
-        await pg.ExecAsync("UPDATE \"Stories\" SET \"Topic\" = 'ia' WHERE \"Id\" = $1", iaStory);
-        await pg.ExecAsync("UPDATE \"FeedItems\" SET \"Topic\" = 'ia' WHERE \"StoryId\" = $1", iaStory);
+        await pg.ExecAsync("UPDATE \"Stories\" SET \"Topic\" = $2 WHERE \"Id\" = $1", iaStory, interest);
+        await pg.ExecAsync("UPDATE \"FeedItems\" SET \"Topic\" = $2 WHERE \"StoryId\" = $1", iaStory, interest);
 
         await using var api = await ApiServer.StartAsync(ApiConnectionString());
         using var client = api.CreateClient();
@@ -106,7 +108,7 @@ public class ApiComparisonIntegrationTests(PostgresFixture pg)
         var catalog = await client.GetAsync("/api/topics");
         Assert.Equal(HttpStatusCode.OK, catalog.StatusCode);
         using (var body = JsonDocument.Parse(await catalog.Content.ReadAsStringAsync()))
-            Assert.Contains(body.RootElement.GetProperty("items").EnumerateArray(), item => item.GetProperty("id").GetString() == "ia");
+            Assert.Contains(body.RootElement.GetProperty("items").EnumerateArray(), item => item.GetProperty("id").GetString() == interest);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me/interests")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me/feed")).StatusCode);
 
@@ -121,12 +123,12 @@ public class ApiComparisonIntegrationTests(PostgresFixture pg)
         using (var empty = JsonDocument.Parse(await (await client.GetAsync("/api/me/interests")).Content.ReadAsStringAsync()))
             Assert.Empty(empty.RootElement.GetProperty("topics").EnumerateArray());
 
-        var update = await client.PutAsJsonAsync("/api/me/interests", new { topics = new[] { " IA ", "ia" } });
+        var update = await client.PutAsJsonAsync("/api/me/interests", new { topics = new[] { $" {interest.ToUpperInvariant()} ", interest } });
         Assert.Equal(HttpStatusCode.OK, update.StatusCode);
         using (var body = JsonDocument.Parse(await update.Content.ReadAsStringAsync()))
         {
             var topics = body.RootElement.GetProperty("topics").EnumerateArray().Select(x => x.GetString()).ToArray();
-            Assert.Equal(new string?[] { "ia" }, topics);
+            Assert.Equal(new string?[] { interest }, topics);
         }
 
         using (var feed = JsonDocument.Parse(await (await client.GetAsync("/api/me/feed")).Content.ReadAsStringAsync()))
