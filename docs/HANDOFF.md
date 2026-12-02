@@ -166,3 +166,8 @@ Branch `fix/frontend-qa-20261201`: contraste de botões separado do papel, cart�
 ## Complemento da issue 67 — 2026-12-01
 
 Branch `feat/demo-plans-20261201`: script `Prepare-DemoPlans.ps1` autentica administrador e prepara/verifica contas fictícias Free/Plus via API, sem senha no Git; planos exibem quota/uso e limites da demonstração; temas Plus recolhidos para Free. Critérios, execução e pendências em `QA-67-ACEITACAO.md`. Testes do script em servidor fictício passaram; contas no Render e revisão visual ainda pendentes.
+
+
+## Aparência acessível — branch de 02/12/2026
+
+`fix/appearance-accessibility-20261202` parte da main após as PRs #71/#72/#73. Preserva cards/player de Davidy e gradientes; painel Aparência passa a `<dialog>.showModal()`, fundo inerte, fechamento/retorno do foco, estados textuais e reflow mobile. Feedback do ZIP e issues #67/#70 conciliado sem copiar o chat; critérios, testes e decisões pendentes em `QA-APARENCIA-2026-12-02.md`. Não muda API, quota, acesso público, contas ou deploy. Testes de navegador usam somente API fictícia.
