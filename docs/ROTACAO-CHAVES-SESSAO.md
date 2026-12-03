@@ -8,7 +8,7 @@ Ferramenta **exclusivamente de operador**, opt-in. Não existe endpoint HTTP, wo
 - Snapshot de todas as chaves anteriores não revogadas, inclusive expiradas/futuras: essas também podem descriptografar payloads. Criar nova chave com ativação imediata e validade de 90 dias.
 - Antes de qualquer revogação, confirmar que o novo registro foi persistido com `encryptedSecret` e sem `masterKey` em claro, reler a chave e verificar que o certificado consegue criar seu encryptor. Detectar alterações concorrentes visíveis no snapshot.
 - Revogar cada chave anterior somente por `IKeyManager.RevokeKey`. Preservar registros antigos e revogações; nenhuma exclusão/reescrita de XML legado.
-- Logs da CLI têm somente mensagens genéricas e contagens; não imprimir XML, IDs de chave, certificados, PFX, cookies ou credenciais. Logs internos de Data Protection ficam suprimidos somente nesse modo.
+- Logs da CLI têm somente mensagens genéricas e contagens; não imprimir XML, IDs de chave, certificados, PFX, cookies ou credenciais. Logs internos de Data Protection/Entity Framework/Npgsql ficam suprimidos somente nesse modo para não expor detalhes do repositório, mesmo se a conexão tiver diagnóstico sensível ativado.
 
 ## Preparação obrigatória pelo operador
 

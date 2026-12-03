@@ -32,7 +32,11 @@ if (rotateSessionKeys && !keyCertificates.Enabled)
     return;
 }
 if (rotateSessionKeys)
+{
     builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection", LogLevel.None);
+    builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.None);
+    builder.Logging.AddFilter("Npgsql", LogLevel.None);
+}
 
 
 // Plataformas de hospedagem informam a porta em PORT; localmente a API continua em localhost:5080.
