@@ -1,4 +1,5 @@
 import { TopicIcon } from './topic-icon';
+import { LikeButton } from './app/like-button';
 import { Component, ElementRef, effect, inject, signal, untracked, viewChild } from "@angular/core";
 import { Router } from "@angular/router";
 import { Auth, VideoPlayer } from "./app/core";
@@ -88,7 +89,7 @@ interface Report {
 @Component({
   selector: "app-personalized",
   standalone: true,
-  imports: [CommonModule, FormsModule, ComparisonPanel, TopicIcon],
+  imports: [CommonModule, FormsModule, ComparisonPanel, TopicIcon, LikeButton],
   templateUrl: "./app.html",
   styleUrls: ["./personalized-styles.css"],
 })

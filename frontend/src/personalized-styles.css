@@ -357,7 +357,7 @@ h2 {
   color: #718176;
   padding: 3px 0;
 }
-.card-actions button:first-child {
+.card-actions .save-btn {
   margin-right: auto;
   color: #267557;
 }
@@ -731,7 +731,7 @@ textarea {
 .topic,
 .feed-mode,
 .feed-topics span,
-.card-actions button:first-child,
+.card-actions .save-btn,
 .text-button,
 .video-sources summary,
 .video-sources .story-sources a {
@@ -870,3 +870,9 @@ h1, h2, .post-title, .empty h3, .interest-intro h3, .video-story h3 { color: var
 }
 @keyframes sk-pulse { 50% { opacity: .55; } }
 @media (max-width: 1050px) { .skeleton { grid-template-columns: 1fr; } }
+
+/* ===== Curtir: posição do botão nos cards (o visual dele vive em like-button.ts e segue o tema) ===== */
+.card-actions { align-items: center; }
+.card-actions app-like-button { margin: -4px 0 -4px -8px; }
+.video-story .card-meta app-like-button { margin-left: auto; }
+.story .card-meta app-like-button { margin-left: 0; }

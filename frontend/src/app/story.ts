@@ -1,4 +1,5 @@
 import { TopicIcon } from '../topic-icon';
+import { LikeButton } from './like-button';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api, Auth, Comparison, Status, StoryDto, ago } from './core';
@@ -11,11 +12,11 @@ const ST: Record<Status, { icon: string; label: string; cls: string }> = {
 };
 
 @Component({
-  selector: 'app-story', standalone: true, imports: [TopicIcon],
+  selector: 'app-story', standalone: true, imports: [TopicIcon, LikeButton],
   host: { '[class]': 'cls()' },
   template: `
   <article class="story-card bg-surface border border-line rounded-card shadow-card p-4 sm:p-6">
-    <div class="flex items-center gap-3 text-sm text-muted">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
       <app-topic-icon [topic]="s().topic" />
       <span class="flex -space-x-2">
         @for (r of rows().slice(0, 6); track r[0]) {
@@ -23,6 +24,7 @@ const ST: Record<Status, { icon: string; label: string; cls: string }> = {
         }
       </span>
       <span>{{ s().sourceCount }} veículos, atualizada {{ when() }}</span>
+      <app-like-button class="ml-auto" [kind]="'story'" [id]="s().id" subject="esta história" />
     </div>
     <h3 [class]="(big() ? 'text-2xl sm:text-3xl lg:text-4xl' : 'text-xl sm:text-2xl') + ' font-bold mt-3'">{{ s().title }}</h3>
     <details class="story-source-details mt-4">

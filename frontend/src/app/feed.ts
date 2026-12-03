@@ -3,12 +3,13 @@ import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Api, Item, Saved, StoryDto, dayLabel } from './core';
 import { StoryBlock } from './story';
+import { LikeButton } from './like-button';
 
 @Component({
-  selector: 'app-feed', standalone: true, imports: [StoryBlock, DatePipe, TopicIcon],
+  selector: 'app-feed', standalone: true, imports: [StoryBlock, DatePipe, TopicIcon, LikeButton],
   template: `
   <h1 class="text-3xl sm:text-5xl font-bold max-w-2xl"><span class="grad-text">A mesma notícia, vários veículos.</span></h1>
-  <p class="mt-3 text-muted max-w-xl">Fontes escolhidas a dedo, lado a lado. Sem curtidas, sem comentários, sem anúncios entre uma notícia e outra.</p>
+  <p class="mt-3 text-muted max-w-xl">Fontes escolhidas a dedo, lado a lado. Sem comentários e sem anúncios entre uma notícia e outra. A curtida é discreta e não muda a ordem do feed.</p>
   <div class="mt-5 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto sm:flex-wrap pb-1 text-sm" role="group" aria-label="Filtrar por tema">
     <button (click)="pick('')" [attr.aria-pressed]="topic() === ''" [class]="chip(topic() === '')">Todos os temas</button>
     @for (t of topics(); track t[0]) { <button (click)="pick(t[0])" [attr.aria-pressed]="topic() === t[0]" [class]="chip(topic() === t[0])">{{ t[1] }}</button> }
@@ -29,7 +30,10 @@ import { StoryBlock } from './story';
               <p class="text-sm text-muted flex items-center gap-2"><app-topic-icon [topic]="n.topic" /><span><b class="font-semibold text-ink">{{ n.sourceName }}</b> às {{ (n.publishedAt ?? n.collectedAt) | date:'HH:mm' }}</span></p>
               <a [href]="n.url" target="_blank" rel="noopener noreferrer" class="timeline-title block mt-1 font-serif text-xl sm:text-2xl font-bold leading-snug hover:underline">{{ n.title }}</a>
               <p class="mt-1 text-base opacity-80 line-clamp-3 sm:line-clamp-none">{{ n.summary }}</p>
-              <button (click)="saved.toggle(n)" [attr.aria-pressed]="saved.has(n.id)" class="mt-2 min-h-11 px-4 text-sm rounded-ctl border border-line">{{ saved.has(n.id) ? 'Guardada' : 'Guardar para depois' }}</button>
+              <div class="mt-2 flex flex-wrap items-center gap-2">
+                <button (click)="saved.toggle(n)" [attr.aria-pressed]="saved.has(n.id)" class="min-h-11 px-4 text-sm rounded-ctl border border-line">{{ saved.has(n.id) ? 'Guardada' : 'Guardar para depois' }}</button>
+                <app-like-button [kind]="'news'" [id]="n.id" subject="esta notícia" />
+              </div>
             </li>
           }
         </ul>
@@ -77,10 +81,7 @@ export class Feed implements OnInit {
   });
   hasMoreTimeline = computed(() => this.news().length > this.timelineLimit);
   chip = (on: boolean) => 'shrink-0 min-h-10 px-4 rounded-ctl border ' + (on ? 'bg-accent text-paper border-accent' : 'border-line');
-  ngOnInit() {
-    this.load();
-    this.api.topics().then(r => this.topics.set(r.items.map(t => [t.id, t.label]))).catch(() => this.topicError.set(true));
-  }
+  ngOnInit() { this.load(); }
   pick(t: string) { this.topic.set(t); this.expandedTimeline.set(false); this.load(); }
   toggleTimeline() { this.expandedTimeline.update(expanded => !expanded); }
   private request = 0;
