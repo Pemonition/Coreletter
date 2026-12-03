@@ -459,6 +459,7 @@ app.MapGet("/api/me/usage", async (HttpContext ctx, AppDb db, RadarPlural.Domain
 // Painel administrativo (membros, planos, administradores e indicadores): Admin.cs.
 app.MapAdmin();
 app.MapLikes();
+app.MapNewsReferences();
 app.MapCommunityModeration();
 
 // Comparação mais recente de uma história (contrato v1). Pública. "outdated" = a história mudou depois.

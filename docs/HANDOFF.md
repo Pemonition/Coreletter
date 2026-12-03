@@ -1,5 +1,10 @@
 # Estado da base automatizada
 
+## Referências ABNT Plus — 2026-12-03
+
+Issue #80, branch `feat/plus-abnt-references-20261203`: endpoint protegido pelo plano Plus atual no banco, referências por fonte com data de acesso confirmada pelo leitor, cópia com feedback/fallback manual e CTA para Free. Metadados RSS incompletos são rascunhos explícitos; não fabrica autor/data e não faz scraping. Contrato em `backend/API.md`, fontes/limites/testes em [REFERENCIAS-ABNT.md](REFERENCIAS-ABNT.md). 304 testes .NET com PG17 descartável, 21 Node e builds Angular dev/prod passaram na base `cb9e3ef`. Sem migração, cobrança ou mudança real de plano. Complemento operacional da #82 em [OPERACAO-NEON-SEGURANCA.md](OPERACAO-NEON-SEGURANCA.md), procedimento documentado sem execução real.
+
+
 ## Player e favicon — 2026-12-03
 
 Branch `fix/player-favicon-20261203`: favicon SVG adaptativo via CSS interno, asset configurado no Angular e link HTML; controles próprios de reprodução, posição, volume, velocidade e tela cheia no modal. Mantida a correção de Henrique (#88), transcrição e devolução de foco. O script `scripts/Test-Player.mjs` precisa de build development (usa o debug Angular apenas como harness), Playwright e ffmpeg local; mídia fictícia é gerada nos artefatos ignorados.
