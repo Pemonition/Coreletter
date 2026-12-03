@@ -2,7 +2,7 @@
 
 ## Preço Plus e cards concisos — 2026-12-03
 
-Branch `fix/plus-pricing-20261203`, issue #81: catálogo compartilhado passa de R$ 19,90 para R$ 9,90 mantendo quota 60; card Plus na rota ativa mostra “Tudo o que está incluso no Free +” e apenas quota ampliada/temas. Cards usam flex para alinhar status/ações. Sem cobrança real ou novo fluxo de assinatura. Modelo hipotético atualizado em `RENTABILIDADE.md` (margem 46,5%, equilíbrio 174). TDD: RED de preço 9,90 versus 19,90; GREEN 29 testes financeiros/catálogo. Build e revisão visual aguardam validação serial por limite de RAM. Critérios e limites em `QA-PLUS-PRICING-2026-12-03.md`.
+Branch `fix/plus-pricing-20261203`, issue #81: catálogo compartilhado passa de R$ 19,90 para R$ 9,90 mantendo quota 60; card Plus na rota ativa mostra “Tudo o que está incluso no Free +” e apenas quota ampliada/temas. Cards usam flex para alinhar status/ações. Sem cobrança real ou novo fluxo de assinatura. Modelo hipotético atualizado em `RENTABILIDADE.md` (margem 46,5%, equilíbrio 174). TDD: RED de preço 9,90 versus 19,90; GREEN 29 testes financeiros/catálogo. Build Angular de produção e script de navegador `Test-PlanCards.mjs` aprovados: visitante/Free/Plus em 1280/390/320px, preço, benefícios, avisos sem cobrança, alinhamento e ausência de overflow do documento. Capturas 1280/390px inspecionadas; API fictícia, sem validação de produção. Critérios e limites em `QA-PLUS-PRICING-2026-12-03.md`.
 
 ## Player e favicon — 2026-12-03
 

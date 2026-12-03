@@ -17,6 +17,8 @@ The hypothetical cost model still permits the lower price: maximum variable cost
 
 - RED: the new catalog test failed with expected R$ 9,90 versus actual R$ 19,90.
 - GREEN: all 29 profitability/catalog tests passed after the catalog change, with no skipped tests.
-- Frontend build and browser review are pending coordination because concurrent validation exhausted available RAM. The attempted dependency installation was interrupted to free resources.
+- Angular production build passed using the existing shared dependencies, without reinstalling packages.
+- `scripts/Test-PlanCards.mjs` passed in Edge headless against the built app with a fictional API for visitor/Free/Plus at 1280, 390 and 320px. It checked R$ 9,90, concise benefits, no-billing disclosure, current-plan/visitor actions, equal desktop card boundaries and bottom alignment, mobile stacking and no document overflow. Desktop/mobile screenshots were inspected.
+- No application runtime errors occurred in that browser fixture.
 
-Before delivery, build the Angular app and inspect `/planos` at desktop/mobile widths. Check the API-provided R$ 9,90, concise Plus benefits, equal desktop card boundaries and bottom alignment, single-column mobile behavior, and the no-billing disclosures for visitor/Free/Plus states. This document does not claim production or browser verification.
+The browser used synthetic data and does not verify production, real accounts, or live billing. The desktop/mobile screenshots are local ignored artifacts under `artifacts/plan-cards-qa`.
