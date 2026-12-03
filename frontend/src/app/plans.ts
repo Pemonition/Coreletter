@@ -20,6 +20,7 @@ import { Api, Auth, PlanDto } from './core';
           <li>Feed público, fontes e comparações já prontas sem consumir nova comparação</li>
           <li>{{ p.id === 'plus' ? 'Todos os temas visuais' : 'Apenas o tema padrão' }}</li>
           <li>Modo claro e escuro, e filtros de acessibilidade</li>
+          <li>{{ p.id === 'plus' ? 'Gerador de referências ABNT com cópia e avisos para revisão' : 'Referências ABNT disponíveis no Plus' }}</li>
         </ul>
         <div class="mt-6 text-sm">
           @if (current() === p.id) { <b>Seu plano atual</b> }

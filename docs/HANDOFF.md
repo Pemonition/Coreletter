@@ -1,5 +1,9 @@
 # Estado da base automatizada
 
+## Referências ABNT Plus — 2026-12-03
+
+Issue #80, branch `feat/plus-abnt-references-20261203`: endpoint protegido pelo plano Plus atual no banco, referências por fonte com data de acesso confirmada pelo leitor, cópia com feedback/fallback manual e CTA para Free. Metadados RSS incompletos são rascunhos explícitos; não fabrica autor/data e não faz scraping. Contrato em `backend/API.md`, fontes/limites/testes em [REFERENCIAS-ABNT.md](REFERENCIAS-ABNT.md). 304 testes .NET com PG17 descartável, 21 Node e builds Angular dev/prod passaram na base `cb9e3ef`. Sem migração, cobrança ou mudança real de plano. Complemento operacional da #82 em [OPERACAO-NEON-SEGURANCA.md](OPERACAO-NEON-SEGURANCA.md), procedimento documentado sem execução real.
+
 ## Temas com gradiente — 2026-12-01
 
 Sugestão do professor na apresentação de 01/12 ("diferencial visual: paleta de cores com gradiente", registrada no grupo por Davidy e Lindomar). O post de referência no X não pôde ser aberto pela rede da sessão de IA; as paletas são originais e podem ser ajustadas quando a equipe trouxer as cores do post.

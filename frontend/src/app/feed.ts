@@ -4,9 +4,10 @@ import { DatePipe } from '@angular/common';
 import { Api, Item, Saved, StoryDto, dayLabel } from './core';
 import { StoryBlock } from './story';
 import { LikeButton } from './like-button';
+import { AbntReference } from './abnt-reference';
 
 @Component({
-  selector: 'app-feed', standalone: true, imports: [StoryBlock, DatePipe, TopicIcon, LikeButton],
+  selector: 'app-feed', standalone: true, imports: [StoryBlock, DatePipe, TopicIcon, LikeButton, AbntReference],
   template: `
   <h1 class="text-3xl sm:text-5xl font-bold max-w-2xl"><span class="grad-text">A mesma notícia, vários veículos.</span></h1>
   <p class="mt-3 text-muted max-w-xl">Fontes escolhidas a dedo, lado a lado. Sem comentários e sem anúncios entre uma notícia e outra. A curtida é discreta e não muda a ordem do feed.</p>
@@ -33,6 +34,7 @@ import { LikeButton } from './like-button';
               <div class="mt-2 flex flex-wrap items-center gap-2">
                 <button (click)="saved.toggle(n)" [attr.aria-pressed]="saved.has(n.id)" class="min-h-11 px-4 text-sm rounded-ctl border border-line">{{ saved.has(n.id) ? 'Guardada' : 'Guardar para depois' }}</button>
                 <app-like-button [kind]="'news'" [id]="n.id" subject="esta notícia" />
+                <app-abnt-reference [itemId]="n.id" />
               </div>
             </li>
           }

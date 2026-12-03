@@ -142,6 +142,7 @@
           <li>
             <strong>{{item.sourceName}}</strong>
             <a [href]="safeUrl(item.url)" target="_blank" rel="noopener noreferrer">{{item.title}} <span>↗</span></a>
+            <app-abnt-reference [itemId]="item.id" />
           </li>
           }
         </ul>
@@ -196,7 +197,7 @@
           <summary>Ver {{item.sourceCount}} fontes que corroboram esta história</summary>
           <ul class="story-sources">
             @for(source of item.sources; track source.id){
-            <li><strong>{{source.sourceName}}</strong><a [href]="safeUrl(source.url)" target="_blank" rel="noopener noreferrer">{{source.title}} <span>↗</span></a></li>
+            <li><strong>{{source.sourceName}}</strong><a [href]="safeUrl(source.url)" target="_blank" rel="noopener noreferrer">{{source.title}} <span>↗</span></a><app-abnt-reference [itemId]="source.id" /></li>
             }
           </ul>
         </details>
