@@ -254,7 +254,7 @@ app.MapGet("/api/posts", async (HttpContext ctx, AppDb db, int page = 1, int pag
 {
     if (page < 1 || page > 1000000) return Error("Página deve estar entre 1 e 1000000.");
     pageSize = Math.Clamp(pageSize, 1, 50);
-    var q = db.Posts.AsNoTracking().Where(x => !x.Hidden);
+    var q = db.Posts.AsNoTracking().Where(x => !x.Hidden && x.ModerationStatus == PublicationStatus.Approved);
     if (!string.IsNullOrWhiteSpace(topic)) q = q.Where(x => x.Topic.ToLower().Contains(topic.ToLower()));
     if (!string.IsNullOrWhiteSpace(type)) q = q.Where(x => x.Type == type);
     var total = await q.CountAsync();
@@ -369,7 +369,7 @@ app.MapGet("/api/videos/{storyId:guid}", async (Guid storyId, AppDb db, Cancella
 app.MapGet("/api/posts/saved", async (HttpContext ctx, AppDb db) =>
 {
     var memberId = Id(ctx);
-    var posts = await db.Posts.AsNoTracking().Where(x => !x.Hidden && db.Saved.Any(s => s.PostId == x.Id && s.MemberId == memberId)).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(100).ToListAsync();
+    var posts = await db.Posts.AsNoTracking().Where(x => !x.Hidden && x.ModerationStatus == PublicationStatus.Approved && db.Saved.Any(s => s.PostId == x.Id && s.MemberId == memberId)).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(100).ToListAsync();
     return Results.Ok(new { items = posts.Select(p => PostDto(p, true)), page = 1, pageSize = 100, total = posts.Count });
 }).RequireAuthorization().RequireRateLimiting("api");
 
@@ -396,7 +396,7 @@ app.MapDelete("/api/posts/{id:guid}", async (Guid id, HttpContext ctx, AppDb db)
 
 app.MapPut("/api/posts/{id:guid}/save", async (Guid id, HttpContext ctx, AppDb db) =>
 {
-    if (!await db.Posts.AnyAsync(x => x.Id == id && !x.Hidden)) return Results.NotFound();
+    if (!await db.Posts.AnyAsync(x => x.Id == id && !x.Hidden && x.ModerationStatus == PublicationStatus.Approved)) return Results.NotFound();
     var memberId = Id(ctx);
     await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO \"Saved\" (\"MemberId\", \"PostId\") VALUES ({memberId}, {id}) ON CONFLICT DO NOTHING");
     return Results.NoContent();
@@ -412,7 +412,7 @@ app.MapDelete("/api/posts/{id:guid}/save", async (Guid id, HttpContext ctx, AppD
 app.MapPost("/api/posts/{id:guid}/reports", async (Guid id, ReportInput input, HttpContext ctx, AppDb db) =>
 {
     if (string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Length > 1000) return Error("Informe motivo de até 1000 caracteres.");
-    if (!await db.Posts.AnyAsync(x => x.Id == id && !x.Hidden)) return Results.NotFound();
+    if (!await db.Posts.AnyAsync(x => x.Id == id && !x.Hidden && x.ModerationStatus == PublicationStatus.Approved)) return Results.NotFound();
     db.Reports.Add(new Report { PostId = id, MemberId = Id(ctx), Reason = input.Reason.Trim() });
     await db.SaveChangesAsync();
     return Results.NoContent();
@@ -450,6 +450,7 @@ app.MapGet("/api/me/usage", async (HttpContext ctx, AppDb db, RadarPlural.Domain
 // Painel administrativo (membros, planos, administradores e indicadores): Admin.cs.
 app.MapAdmin();
 app.MapLikes();
+app.MapCommunityModeration();
 
 // Comparação mais recente de uma história (contrato v1). Pública. "outdated" = a história mudou depois.
 app.MapGet("/api/stories/{id:guid}/comparison", async (Guid id, RadarPlural.Pipeline.IAuditStore audits, RadarPlural.Pipeline.IStoryReader stories, CancellationToken ct) =>
@@ -489,16 +490,22 @@ app.MapPost("/api/comparisons", async (CompareInput input, HttpContext ctx, AppD
 }).RequireAuthorization().RequireRateLimiting("api");
 
 // Denúncia de publicação já ocultada está resolvida: sai da fila de moderação (docs/PRODUCAO.md, item 6).
-app.MapGet("/api/moderation/reports", async (AppDb db) => Results.Ok(await db.Reports.AsNoTracking().Where(x => db.Posts.Any(p => p.Id == x.PostId && !p.Hidden)).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(100).Select(x => new { x.Id, x.PostId, x.Reason, x.CreatedAt }).ToListAsync())).RequireAuthorization(p => p.RequireRole("admin"));
-
-app.MapPut("/api/moderation/posts/{id:guid}/hide", async (Guid id, AppDb db) =>
+app.MapGet("/api/moderation/reports", async (HttpContext ctx, AppDb db) =>
 {
+    if (!await CommunityModeration.IsActiveAdminAsync(ctx, db)) return Results.StatusCode(403);
+    return Results.Ok(await db.Reports.AsNoTracking().Where(x => db.Posts.Any(p => p.Id == x.PostId && !p.Hidden && p.ModerationStatus == PublicationStatus.Approved))
+        .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(100).Select(x => new { x.Id, x.PostId, x.Reason, x.CreatedAt }).ToListAsync());
+}).RequireAuthorization(p => p.RequireRole("admin")).RequireRateLimiting("api");
+
+app.MapPut("/api/moderation/posts/{id:guid}/hide", async (Guid id, HttpContext ctx, AppDb db) =>
+{
+    if (!await CommunityModeration.IsActiveAdminAsync(ctx, db)) return Results.StatusCode(403);
     var post = await db.Posts.FindAsync(id);
     if (post is null) return Results.NotFound();
     post.Hidden = true;
     await db.SaveChangesAsync();
     return Results.NoContent();
-}).RequireAuthorization(p => p.RequireRole("admin"));
+}).RequireAuthorization(p => p.RequireRole("admin")).RequireRateLimiting("api");
 
 app.MapFallback("/api/{**path}", () => Results.NotFound(new { error = "Endpoint não encontrado." }));
 app.MapFallbackToFile("index.html");
@@ -509,7 +516,7 @@ static Guid Id(HttpContext ctx) => Guid.Parse(ctx.User.FindFirstValue(ClaimTypes
 
 static object UserDto(Member user) => new { user.Id, user.Email, user.DisplayName, user.IsAdmin };
 
-static object PostDto(Post p, bool saved) => new { p.Id, p.Url, p.Title, p.Topic, p.Type, p.Comment, p.AuthorId, p.AuthorName, p.CreatedAt, isSaved = saved };
+static object PostDto(Post p, bool saved) => new { p.Id, p.Url, p.Title, p.Topic, p.Type, p.Comment, p.AuthorId, p.AuthorName, p.CreatedAt, p.ModerationStatus, isSaved = saved };
 
 static object VideoDto(StoryVideoSummary? asset) => new
 {

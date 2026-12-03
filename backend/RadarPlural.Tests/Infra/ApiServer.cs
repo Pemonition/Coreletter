@@ -39,6 +39,14 @@ internal sealed class ApiServer : IAsyncDisposable
             psi.Environment["BootstrapAdminEmail"] = bootstrapAdminEmail;
 
         var process = Process.Start(psi) ?? throw new InvalidOperationException("Não foi possível iniciar RadarPlural.Api.");
+        // Drain redirected pipes continuously: startup/EF diagnostics can otherwise fill
+        // the pipe and block the child before Kestrel starts listening.
+        var output = new System.Text.StringBuilder();
+        var errors = new System.Text.StringBuilder();
+        process.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (output) output.AppendLine(e.Data); };
+        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (errors) errors.AppendLine(e.Data); };
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
         var baseUrl = $"http://127.0.0.1:{port}";
         var server = new ApiServer(process, baseUrl);
 
@@ -48,7 +56,7 @@ internal sealed class ApiServer : IAsyncDisposable
         {
             if (process.HasExited)
             {
-                var stderr = await process.StandardError.ReadToEndAsync();
+                var stderr = errors.ToString() + output.ToString();
                 throw new InvalidOperationException($"API encerrou prematuramente ({process.ExitCode}): {stderr}");
             }
             try
@@ -64,7 +72,7 @@ internal sealed class ApiServer : IAsyncDisposable
         }
 
         await server.DisposeAsync();
-        throw new TimeoutException("API não respondeu em /api/health no tempo esperado.");
+        throw new TimeoutException("API não respondeu em /api/health no tempo esperado. " + errors + output);
     }
 
     public HttpClient CreateClient() => new(new HttpClientHandler { CookieContainer = new CookieContainer() })

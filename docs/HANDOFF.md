@@ -188,3 +188,16 @@ Branch `feat/demo-plans-20261201`: script `Prepare-DemoPlans.ps1` autentica admi
 ## Guia de primeiro acesso e filtros — branch de 02/12/2026
 
 `fix/first-use-guide-and-topic-filters-20261202` parte de `7b29fe8` após PRs #75/#76/#77. Recupera carga de `/api/topics` em Hoje (regressão reproduzida), preservando a timeline compacta, e adiciona guia nativo opcional na primeira visita à raiz, reabrível em Como usar. Sem vídeo obrigatório, tracking, alteração de API/papéis/preço ou interferência no trabalho de likes/insights do Davidy (#78). Critérios, avaliação dos ZIPs sem copiar chat e evidências em `PRIMEIRO-ACESSO-E-REGRESSAO-2026-12-02.md`. Roteiro reforça Worker/moderação; grupo relata apresentação em 03/12, a confirmar. Sem deploy comprovado.
+
+
+## Revisão prévia da comunidade — 2026-12-03
+
+Hugo autorizou concluir também tarefas de Davidy e integrar/publicar após validação.
+Submissões começam pendentes; autor acompanha estado e motivo em Minhas publicações.
+Apenas administrador ativo no banco aprova ou recusa com motivo obrigatório; decisão
+já concluída retorna conflito. Público/salvos/curtidas/denúncias excluem pendentes.
+Migração preserva conteúdo antigo e o coloca na fila, sem aprovação presumida.
+RSS/vídeos não são afetados. Scripts de API e seed respeitam aprovação explícita.
+Critérios/impacto: docs/MODERACAO-PREVIA.md. Testes HTTP PostgreSQL de aprovação,
+isolamento, recusa e revogação: 3 aprovados. Validação completa/CI/publicação ainda
+pendentes neste registro; não equivale a revisão humana do conteúdo de produção.

@@ -38,6 +38,19 @@ Expect $taskPostResponse 201 'Criar publicacao'
 $taskPost = $taskPostResponse.Content | ConvertFrom-Json
 $taskExtra = [System.Collections.Generic.List[string]]::new()
 try {
+    Check ($taskPost.moderationStatus -eq 'pending') 'Submissao inicia pendente'
+    Expect (Request PUT "/posts/$($taskPost.id)/save" $taskSessionB) 404 'Pendente nao pode ser salvo'
+    Expect (Request GET '/moderation/submissions' $taskSessionB) 403 'Leitor nao revisa submissao'
+    if (-not $AdminEmail) {
+        Check (@((Json (Request GET '/posts/mine' $taskSessionA)).items | Where-Object id -eq $taskPost.id).Count -eq 1) 'Autor acompanha submissao'
+        Check (@((Json (Request GET '/posts/mine' $taskSessionB)).items | Where-Object id -eq $taskPost.id).Count -eq 0) 'Fila do autor privada'
+        Write-Host 'Escopo sem admin concluido; informe -AdminEmail/-AdminPassword para aprovacao e cenario publico completo.'
+        return
+    }
+    $taskAdmin = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+    Expect (Request POST '/auth/login' $taskAdmin @{email=$AdminEmail;password=$AdminPassword}) 200 'Login do administrador'
+    Check ((Json (Request GET '/auth/me' $taskAdmin)).isAdmin -eq $true) 'Administrador ativo'
+    Expect (Request PUT "/moderation/submissions/$($taskPost.id)/decision" $taskAdmin @{decision='approved'}) 204 'Aprovar submissao explicitamente'
     Expect (Request DELETE "/posts/$($taskPost.id)" $taskSessionB) 403 'Outro usuario nao exclui'
     Expect (Request PUT "/posts/$($taskPost.id)/save" $taskSessionB) 204 'Salvar'
     Expect (Request PUT "/posts/$($taskPost.id)/save" $taskSessionB) 204 'Salvar repetido e idempotente'
@@ -57,10 +70,12 @@ try {
         $r = Request POST '/posts' $taskSessionA @{url="https://example.org/$taskType/$taskSuffix";title="Teste $taskType";topic=$taskTopic;type=$taskType}
         Expect $r 201 "Publicar $taskType"
         $taskExtra.Add((Json $r).id)
+        Expect (Request PUT "/moderation/submissions/$((Json $r).id)/decision" $taskAdmin @{decision='approved'}) 204 'Aprovar formato para filtros publicos'
     }
     $r = Request POST '/posts' $taskSessionA @{url="https://example.org/artigo/$taskSuffix";title='Teste artigo';topic=$taskTopic;type='article'}
     Expect $r 201 'Publicar artigo no tema do teste'
     $taskExtra.Add((Json $r).id)
+        Expect (Request PUT "/moderation/submissions/$((Json $r).id)/decision" $taskAdmin @{decision='approved'}) 204 'Aprovar formato para filtros publicos'
     Expect (Request POST '/posts' $taskSessionA @{url='https://example.org/x';title='Tipo invalido';topic='IA';type='video'}) 400 'Rejeitar tipo invalido'
     $f = Json (Request GET "/posts?topic=$taskTopic" $taskSessionB)
     Check ($f.total -eq 3) 'Filtro por tema' "total=$($f.total), esperado 3"

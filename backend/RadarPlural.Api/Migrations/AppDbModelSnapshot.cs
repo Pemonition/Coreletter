@@ -219,6 +219,23 @@ namespace RadarPlural.Api.Migrations
                     b.Property<bool>("Hidden")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("ModerationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ModerationStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("pending");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
@@ -237,7 +254,14 @@ namespace RadarPlural.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Posts");
+                    b.HasIndex("ModerationStatus", "CreatedAt");
+
+                    b.ToTable("Posts", t =>
+                        {
+                            t.HasCheckConstraint("CK_Posts_ModerationStatus", "\"ModerationStatus\" IN ('pending', 'approved', 'rejected')");
+
+                            t.HasCheckConstraint("CK_Posts_RejectionReason", "\"ModerationStatus\" <> 'rejected' OR (\"ModerationReason\" IS NOT NULL AND length(trim(\"ModerationReason\")) BETWEEN 5 AND 1000)");
+                        });
                 });
 
             modelBuilder.Entity("RadarPlural.Api.Report", b =>
