@@ -1,4 +1,5 @@
 -- MANUAL OPERATOR FILE: Hugo alone replaces the TWO password declarations below and executes.
+-- Keep this versioned file unchanged: enter real values only in a private operational copy/editor.
 -- Prefer a private client with query history/logging disabled; Neon SQL Editor/history may retain plaintext.
 -- Never paste real values into chat, tools, Git, screenshots or an agent-visible browser snapshot.
 -- Unchanged placeholders fail before any role/credential is created. This file does not update app secrets.
