@@ -27,7 +27,7 @@ import { VideoPlayer } from './core';
           </button>
         </div>
         <div class="min-h-0 overflow-y-auto overscroll-contain px-4 pb-4">
-          <div class="mx-auto rounded-ctl overflow-hidden bg-black" [style]="frameStyle()">
+          <div class="vm-frame mx-auto overflow-hidden bg-black" [style]="frameStyle()">
             <video #vid controls playsinline preload="metadata" class="block w-full h-full object-contain"
               [src]="v.url" [attr.aria-label]="'Vídeo de notícia: ' + v.title"
               (loadedmetadata)="onMeta($event)" (error)="failed.set(true)"></video>
@@ -47,6 +47,7 @@ import { VideoPlayer } from './core';
   styles: [`
     .vm-backdrop { overscroll-behavior: contain; animation: vm-fade .15s ease-out; }
     .vm-panel { animation: vm-pop .18s ease-out; }
+    .vm-frame { border-radius: min(var(--radius-s, .5rem), .75rem); }
     @keyframes vm-fade { from { opacity: 0 } to { opacity: 1 } }
     @keyframes vm-pop { from { opacity: 0; transform: translateY(8px) scale(.98) } to { opacity: 1; transform: none } }
   `],

@@ -28,3 +28,15 @@ test('modal é acessível (dialog, Esc, foco)', () => {
 test('estilos da comunidade não usam fontes que nunca são carregadas', () => {
   assert.ok(!/Manrope|DM Sans/.test(css));
 });
+test('moldura do vídeo no modal não herda raio de pílula do tema Streaming', () => {
+  const styles = read('../src/styles.css');
+  assert.match(styles, /html\[data-theme=streaming\][^}]*--radius-s:\s*9999px/);
+  assert.ok(!/html\[data-theme=editorial\][^}]*--radius-s:\s*0[;}\s]/.test(styles),
+    'editorial deve usar 0px em --radius-s para funcionar dentro de min()');
+  const frameTag = modal.match(/<div\b[^>]*\[style\]="frameStyle\(\)"[^>]*>/);
+  assert.ok(frameTag, 'wrapper do vídeo com [style]="frameStyle()" não encontrado');
+  assert.ok(!/\brounded-ctl\b/.test(frameTag[0]),
+    'wrapper do vídeo não pode usar rounded-ctl (vira oval no tema Streaming)');
+  assert.match(frameTag[0], /\bvm-frame\b/);
+  assert.match(modal, /\.vm-frame\s*\{[^}]*border-radius:\s*min\(var\(--radius-s[^)]*\),\s*\.75rem\)/);
+});
