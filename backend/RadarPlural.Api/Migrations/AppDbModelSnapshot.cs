@@ -41,6 +41,31 @@ namespace RadarPlural.Api.Migrations
                     b.ToTable("DataProtectionKeys");
                 });
 
+            modelBuilder.Entity("RadarPlural.Api.ContentLike", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("MemberId", "Kind", "TargetId");
+
+                    b.HasIndex("Kind", "TargetId");
+
+                    b.ToTable("ContentLikes", t =>
+                        {
+                            t.HasCheckConstraint("CK_ContentLikes_Kind", "\"Kind\" IN ('story', 'news', 'post')");
+                        });
+                });
+
             modelBuilder.Entity("RadarPlural.Api.FeedItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -448,6 +473,15 @@ namespace RadarPlural.Api.Migrations
                     b.HasIndex("MemberId", "Month");
 
                     b.ToTable("UsageReservations");
+                });
+
+            modelBuilder.Entity("RadarPlural.Api.ContentLike", b =>
+                {
+                    b.HasOne("RadarPlural.Api.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RadarPlural.Api.FeedItem", b =>

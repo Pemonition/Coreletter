@@ -44,3 +44,12 @@ Post: {id,url,title,topic,type,comment,authorId,authorName,createdAt,isSaved}.
 Story: {id,title,topic,status,sourceCount,itemCount,firstPublishedAt,lastPublishedAt,items:[{id,sourceId,sourceName,url,title,publishedAt|null}]}. title = manchete mais antiga do grupo. Agrupamento automático (docs/decisoes/0003); pode errar.
 NewsItem: {id,sourceId,sourceName,topic,url,title,summary,publishedAt|null,collectedAt}. Texto puro, já higienizado; summary até 300 caracteres. Coletado pelo RadarPlural.Worker (docs/decisoes/0002-ingestao.md).
 Sem comparação IA nesta entrega. A API não baixa links enviados por usuários; só o Worker acessa a rede, e apenas fontes da lista aprovada.
+
+## Curtidas v1
+
+Curtida discreta em histórias, notícias da linha do tempo e descobertas da comunidade. Uma curtida por pessoa e conteúdo (curtir de novo não soma). Tabela `ContentLikes` (migração `CurtidasConteudo`); `kind` ∈ `story` | `news` | `post`. Não altera nenhuma listagem existente: o front consulta o lote dos cards que renderizou.
+
+- GET /likes?kind=story|news|post&ids=guid,guid,... -> {items:[{id,count,liked}]}; público (visitante recebe `liked:false`). 1 a 50 ids distintos; `kind` ou `ids` inválidos retornam 400. Ids sem curtida voltam com `count:0`.
+- PUT /likes/{kind}/{id} -> 200 {id,count,liked:true}; autenticado; idempotente. 404 se o alvo não existe (post oculto e notícia descartada contam como inexistentes) ou `kind` desconhecido.
+- DELETE /likes/{kind}/{id} -> 200 {id,count,liked:false}; autenticado; idempotente.
+- Curtidas são apagadas junto com a conta (cascata). `TargetId` não tem chave estrangeira (aponta para 3 tabelas): curtidas de post excluído ficam órfãs e invisíveis.
