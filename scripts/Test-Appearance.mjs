@@ -33,6 +33,7 @@ const browser = await chromium.launch({ headless:true, channel:process.env.APPEA
 const errors = [];
 try {
   const page = await browser.newPage({ viewport:{width:1280,height:800} });
+  await page.addInitScript(()=>localStorage.setItem('cl_quick_start_v1','seen'));
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', async route => {
     if (new URL(route.request().url()).hostname !== '127.0.0.1') return route.abort();

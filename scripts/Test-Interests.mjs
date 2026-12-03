@@ -37,6 +37,7 @@ await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const browser=await chromium.launch({headless:true,channel:process.env.APPEARANCE_BROWSER_CHANNEL||'msedge'});
 try {
  const page=await browser.newPage({viewport:{width:1280,height:800}});
+ await page.addInitScript(()=>localStorage.setItem('cl_quick_start_v1','seen'));
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  const base=`http://127.0.0.1:${server.address().port}`;

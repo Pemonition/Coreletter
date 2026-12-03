@@ -77,7 +77,10 @@ export class Feed implements OnInit {
   });
   hasMoreTimeline = computed(() => this.news().length > this.timelineLimit);
   chip = (on: boolean) => 'shrink-0 min-h-10 px-4 rounded-ctl border ' + (on ? 'bg-accent text-paper border-accent' : 'border-line');
-  ngOnInit() { this.load(); }
+  ngOnInit() {
+    this.load();
+    this.api.topics().then(r => this.topics.set(r.items.map(t => [t.id, t.label]))).catch(() => this.topicError.set(true));
+  }
   pick(t: string) { this.topic.set(t); this.expandedTimeline.set(false); this.load(); }
   toggleTimeline() { this.expandedTimeline.update(expanded => !expanded); }
   private request = 0;
