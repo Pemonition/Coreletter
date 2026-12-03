@@ -104,7 +104,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.21.0'
-      - run: node --test video/gerador/*.test.mjs
+      - name: Test video generation and bounded local encoding with synthetic media
+        env:
+          VIDEO_FFMPEG_TEST: '1'
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          command -v ffmpeg >/dev/null
+          command -v ffprobe >/dev/null
+          node --test video/gerador/*.test.mjs
   container:
     # Valida a imagem de deploy: build Angular + API, migrações num PostgreSQL vazio e front servido pela API.
     runs-on: ubuntu-latest

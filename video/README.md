@@ -1,5 +1,7 @@
 # Vídeos com HyperFrames
 
+Os vídeos compartilhados de histórias mantêm o limite de 3 MiB. Quando o render ultrapassa o teto, o Worker tenta uma única recodificação local com FFmpeg, áudio mono AAC a 64 kbit/s e orçamento visual calculado pela duração. Arquivos aceitos passam sem alteração; resultado ainda grande/vazio falha. Não há outro render ou chamada TTS. O workflow verifica FFmpeg no host GitHub, fora do Docker de renderização. O `Dockerfile.worker` de coleta não contém a ferramenta de vídeos. Validação e limites em [QA-VIDEO-BUDGET-2026-12-03.md](../docs/QA-VIDEO-BUDGET-2026-12-03.md).
+
 Esta pasta transforma um **roteiro em JSON** num **vídeo MP4** com a marca do Coreletter.
 
 Usos planejados (issue #20):

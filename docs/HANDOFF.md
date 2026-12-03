@@ -1,5 +1,9 @@
 # Estado da base automatizada
 
+## Recuperação de MP4 acima do limite — 2026-12-03
+
+Branch `fix/video-size-budget-20261203`: diagnóstico da execução `47160775103`, coleta aprovada e lote com três MP4 prontos/um acima de 3 MiB. Novo fallback recodifica apenas MP4 grande uma vez no FFmpeg do host, preservando áudio, limite final, lote e cooldown. Sem render/TTS adicional. 23 testes Node com mídia sintética real passaram, cinco testes de orçamento repetidos após sanitização de timeout; Worker Release sem avisos/erros. Sem execução de produção. Critérios, diagnóstico e limites em `QA-VIDEO-BUDGET-2026-12-03.md`.
+
 ## Proteção opcional do key ring — 2026-12-03
 
 Branch `feat/data-protection-certificate-20261203`: configuração opt-in de certificado PFX RSA para proteger novas chaves Data Protection no PostgreSQL, com certificado anterior opcional para rotação. Sem opções, comportamento legado permanece com aviso; opções inválidas falham fechadas com mensagem genérica. Sete testes aprovados usam exclusivamente certificados e XML efêmeros em memória, incluindo cifragem real, reinício e rotação. Manual e variáveis Render em [CHAVES-DATA-PROTECTION.md](CHAVES-DATA-PROTECTION.md). Nenhum certificado real foi criado/configurado; XML legado em claro não é recriptografado e nenhuma sessão/chave foi revogada. Ativação, tratamento do legado, TLS, grants e restauração seguem pendentes operacionais da #82.

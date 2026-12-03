@@ -59,5 +59,11 @@ jobs:
           if [ -z "$ConnectionStrings__Default" ]; then
             echo "::warning::INGESTAO_DATABASE_URL não configurado; geração de vídeos ignorada."
           else
+            # Re-encoding oversized outputs runs once on this host, not inside the HyperFrames Docker renderer.
+            if ! command -v ffmpeg >/dev/null; then
+              sudo apt-get update -qq
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            fi
+            command -v ffmpeg >/dev/null || { echo "::error::FFmpeg local ausente; geração interrompida."; exit 1; }
             dotnet run -c Release --project backend/RadarPlural.Worker -- --gerar-videos --lote 4
           fi
