@@ -13,7 +13,12 @@ execFileSync(process.env.FFMPEG_PATH||'ffmpeg',['-y','-f','lavfi','-i','color=c=
 const server=createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://localhost');
-  if(url.pathname==='/qa-video.mp4'){res.setHeader('Content-Type','video/mp4');return res.end(await readFile(media));}
+  if(url.pathname==='/qa-video.mp4'){
+   const bytes=await readFile(media);res.setHeader('Content-Type','video/mp4');res.setHeader('Accept-Ranges','bytes');
+   const range=/bytes=(\d+)-(\d*)/.exec(req.headers.range||'');
+   if(range){const start=Number(range[1]),end=range[2]?Math.min(Number(range[2]),bytes.length-1):bytes.length-1;res.statusCode=206;res.setHeader('Content-Range',`bytes ${start}-${end}/${bytes.length}`);res.setHeader('Content-Length',end-start+1);return res.end(bytes.subarray(start,end+1));}
+   res.setHeader('Content-Length',bytes.length);return res.end(bytes);
+  }
   if(url.pathname.startsWith('/api/')){
    res.setHeader('Content-Type','application/json');
    if(url.pathname==='/api/auth/me'){res.statusCode=401;return res.end('{}');}
@@ -42,7 +47,7 @@ try{
  await dialog.getByRole('button',{name:'Pausar vídeo',exact:true}).click();
  assert.equal(await page.locator('video').evaluate(v=>v.paused),true);
  await dialog.getByRole('slider',{name:'Posição do vídeo',exact:true}).fill('2');
- assert.ok(Math.abs(await page.locator('video').evaluate(v=>v.currentTime)-2)<.2);
+ await page.waitForFunction(()=>Math.abs(document.querySelector('video').currentTime-2)<.2);
  await dialog.getByRole('button',{name:'Silenciar vídeo',exact:true}).click();assert.equal(await page.locator('video').evaluate(v=>v.muted),true);
  await dialog.getByRole('slider',{name:'Volume',exact:true}).fill('0.5');assert.equal(await page.locator('video').evaluate(v=>v.volume),.5);
  await dialog.getByRole('combobox',{name:'Velocidade de reprodução'}).selectOption('1.5');assert.equal(await page.locator('video').evaluate(v=>v.playbackRate),1.5);

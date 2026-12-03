@@ -4,7 +4,7 @@
 
 Branch `fix/player-favicon-20261203`: favicon SVG adaptativo via CSS interno, asset configurado no Angular e link HTML; controles próprios de reprodução, posição, volume, velocidade e tela cheia no modal. Mantida a correção de Henrique (#88), transcrição e devolução de foco. O script `scripts/Test-Player.mjs` precisa de build development (usa o debug Angular apenas como harness), Playwright e ffmpeg local; mídia fictícia é gerada nos artefatos ignorados.
 
-Validação: testes/build/browser ainda aguardam janela de memória da máquina nesta etapa; não há merge nem deploy desta branch. Não afirmar validação em Safari/Firefox sem executá-la.
+Validação: 18 testes Node, builds development/produção e Edge headless com mídia sintética aprovados. O navegador verificou reprodução/pausa/posição/volume/velocidade/transcrição, 14 pares de tema/modo, larguras 320/390/1280, foco/Escape e CSS do favicon claro/escuro em 16/32px; imagens 390px e favicon 32px inspecionadas. Não há merge/deploy desta branch; Safari/Firefox e tela cheia real do dispositivo não foram validados.
 
 
 ## Temas com gradiente — 2026-12-01
