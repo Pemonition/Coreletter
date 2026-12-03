@@ -7,6 +7,10 @@ Branch `fix/player-favicon-20261203`: favicon SVG adaptativo via CSS interno, as
 Validação: 18 testes Node, builds development/produção e Edge headless com mídia sintética aprovados. O navegador verificou reprodução/pausa/posição/volume/velocidade/transcrição, 14 pares de tema/modo, larguras 320/390/1280, foco/Escape e CSS do favicon claro/escuro em 16/32px; imagens 390px e favicon 32px inspecionadas. Não há merge/deploy desta branch; Safari/Firefox e tela cheia real do dispositivo não foram validados.
 
 
+## Auditoria de contas — 2026-12-03
+
+Issue #82, branch `fix/account-security-audit-20261203`: custo explícito Identity V3/PBKDF2 de 210.000 iterações, atualização de hash legado em login válido e ticket com prazo absoluto de oito horas. Critérios e auditoria em [SEGURANCA-2026-12-03.md](SEGURANCA-2026-12-03.md). Sem alteração de configuração/contas/banco real. Cifragem em repouso, TLS efetivo, grants e restauração de backup continuam pendentes de verificação operacional. Moderação/revogação de papel é incremento separado #79. Resultado final dos testes consta na PR.
+
 ## Temas com gradiente — 2026-12-01
 
 Sugestão do professor na apresentação de 01/12 ("diferencial visual: paleta de cores com gradiente", registrada no grupo por Davidy e Lindomar). O post de referência no X não pôde ser aberto pela rede da sessão de IA; as paletas são originais e podem ser ajustadas quando a equipe trouxer as cores do post.
