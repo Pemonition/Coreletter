@@ -1,5 +1,7 @@
 # Auditoria de contas e banco — issue #82
 
+Complemento de transporte: [TLS-POSTGRESQL.md](TLS-POSTGRESQL.md) registra correção do parsing de `verify-full`/`verify-ca` e política VerifyFull específica de endpoints Neon compartilhada por API/Worker. É hardening de código; não confundir com prova de configuração Npgsql já executada em produção.
+
 Atualização operacional: a execução somente leitura de 2026-12-03 confirmou achados no destino do secret Worker. Evidência, interpretação do TLS/proxy, matriz de papéis e pendências para encerramento em [SEGURANCA-EVIDENCIAS-E-REMEDIACAO-2026-12-03.md](SEGURANCA-EVIDENCIAS-E-REMEDIACAO-2026-12-03.md). A auditoria de código abaixo é o registro do escopo original; não confundir itens originalmente não verificados com remediação concluída.
 
 Escopo: revisão estática do código da main `cb9e3ef`, com testes locais em PostgreSQL descartável. Sem leitura de `.env`, segredos de CI/hospedagem, dados de clientes ou banco de produção. Esta entrega não encerra os critérios operacionais da issue #82.
