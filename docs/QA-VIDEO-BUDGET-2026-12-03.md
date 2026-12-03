@@ -12,7 +12,7 @@
 
 Scheduled workflow run `47160775103` used `cb9e3ef`. Collection and dependency preparation succeeded. The video step produced three acceptable MP4s (2,348,745, 2,752,486 and 2,383,458 bytes) and rejected one over the 3,145,728-byte cap, returning exit code 5. The failure was the size guard, not an observed dependency/network failure. Logs were inspected with URLs/identifiers redacted, without exporting credentials or article content.
 
-The workflow runs the .NET Worker and Node helpers on the GitHub Ubuntu host. HyperFrames renders through Docker and returns a host MP4. `Dockerfile.worker` is the collection/pipeline image and does not include the Node/Docker video toolchain. This recovery uses the host FFmpeg binary and checks it in the existing video workflow before use.
+The workflow runs the .NET Worker and Node helpers on the GitHub Ubuntu host. HyperFrames renders through Docker and returns a host MP4. `Dockerfile.worker` is the collection/pipeline image and does not include the Node/Docker video toolchain. This recovery uses host FFmpeg. The first CI preflight proved that the current Ubuntu image lacks it, so both workflows conditionally install the Ubuntu distribution package only when the required host tools are absent, then check them. No npm/Python dependency or worker image was added.
 
 ## Validation
 
