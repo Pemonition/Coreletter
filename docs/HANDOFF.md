@@ -243,3 +243,8 @@ RSS/vídeos não são afetados. Scripts de API e seed respeitam aprovação expl
 Critérios/impacto: docs/MODERACAO-PREVIA.md. Testes HTTP PostgreSQL de aprovação,
 isolamento, recusa e revogação: 3 aprovados. Suite local 301/301, frontend 18/18 + development e QA Edge sintético aprovados;
 CI backend/frontend/video/container verdes. Publicação ainda pendente neste registro; não equivale a revisão humana do conteúdo de produção.
+
+
+## Entrega e operação — 2026-12-03
+
+PRs #90–#105 integradas com checks verdes; Render confirmou main 831d96f. Seis issues concluídas; #82 e #51 continuam abertas. Evidências completas em ENTREGA-2026-12-03.md. Produção tem três perfis NOLOGIN e propriedade restrita das tabelas, mas conexões runtime ainda antigas. Próximo operador deve introduzir credenciais privadas, configurar certificado e só então executar rotação controlada; não inferir que suporte no código significa proteção ativa. Quatro vídeos novos salvos sem falhas, áudio AAC confirmado em amostra pública.
