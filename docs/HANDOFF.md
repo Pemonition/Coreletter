@@ -1,5 +1,9 @@
 # Estado da base automatizada
 
+## CLI de rotação controlada — 2026-12-03
+
+Branch `feat/controlled-session-key-rotation-20261203`: `--rotate-session-keys --acknowledge-session-logout` com certificado ativo cria/confere uma chave cifrada antes de revogar as anteriores por IKeyManager, preservando registros. Sem confirmação/certificado, não altera o repositório. Encerra antes de migrações, bootstrap e HTTP; modo padrão sem mudança. Não é transação atômica nem bloqueio distribuído: operador deve parar escritores, planejar logout, reiniciar todas as réplicas e validar cookies antes/depois. Manual em [ROTACAO-CHAVES-SESSAO.md](ROTACAO-CHAVES-SESSAO.md). Nenhum certificado, banco ou sessão real foi alterado nesta entrega.
+
 ## Recuperação de MP4 acima do limite — 2026-12-03
 
 Branch `fix/video-size-budget-20261203`: diagnóstico da execução `47160775103`, coleta aprovada e lote com três MP4 prontos/um acima de 3 MiB. Novo fallback recodifica apenas MP4 grande uma vez no FFmpeg do host, preservando áudio, limite final, lote e cooldown. Sem render/TTS adicional. 23 testes Node com mídia sintética real passaram, cinco testes de orçamento repetidos após sanitização de timeout; Worker Release sem avisos/erros. Sem execução de produção. Critérios, diagnóstico e limites em `QA-VIDEO-BUDGET-2026-12-03.md`.
