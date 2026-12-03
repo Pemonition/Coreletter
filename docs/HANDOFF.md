@@ -2,7 +2,7 @@
 
 ## Apresentação offline e sincronização de fatos — 2026-12-03
 
-Branch `docs/presentation-release-sync-20261203`: complemento autônomo `docs/presentation-2026-12-03/coreletter-presentation.html`, dez slides PT e notas, sem CDN/rede/instalação. Navegação por teclado/botões, impressão com notas e preferência de movimento reduzido. Fonte `deck.json` atualizada para `91238da`, incluindo aprovação administrativa antes de publicação. Edge headless aprovou navegação, notas, foco, impressão, 1280/390px, ausência de overflow e zero pedidos externos/erros. Capturas de abertura/fechamento inspecionadas. Spaces permanece fotografia anterior até sincronização explícita da entrega final; não presume deploy, aprovação em projetor ou gravação de demo.
+Branch `docs/presentation-release-sync-20261203`: complemento autônomo `docs/presentation-2026-12-03/coreletter-presentation.html`, dez slides PT e notas, sem CDN/rede/instalação. Navegação por teclado/botões, impressão com notas e preferência de movimento reduzido. Fonte `deck.json` atualizada para `42b049d`, incluindo aprovação administrativa, Plus R$ 9,90 e rascunhos ABNT com revisão obrigatória. Edge headless aprovou navegação, notas, foco, impressão, 1280/390px, ausência de overflow e zero pedidos externos/erros. Capturas de abertura/fechamento inspecionadas. Spaces sincronizado e salvo (versão 7), dez slides renderizados novamente e slides alterados 7/8/10 inspecionados. Não presume deploy, aprovação em projetor ou gravação de demo.
 
 ## Preço Plus e cards concisos — 2026-12-03
 

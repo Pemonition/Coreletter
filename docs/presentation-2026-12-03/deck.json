@@ -1,7 +1,7 @@
 {
   "title": "Coreletter",
   "language": "pt-BR",
-  "codeReference": "91238da",
+  "codeReference": "42b049d",
   "palette": {
     "paper": "#EDF0F3",
     "ink": "#0E1B2C",
@@ -53,10 +53,10 @@
       "notes": "5:10–6:20. Fluxo implementado na main 91238da: envio fica pending, autor acompanha status, administrador decide approved/rejected e feed público exige aprovação. Rejeição mantém retorno para o autor. Denúncia/ocultação continuam para conteúdo aprovado. Usar somente contas e conteúdo fictícios conferidos antes do ensaio. Código presente não comprova deploy. Fontes: backend/RadarPlural.Api/CommunityModeration.cs, Program.cs e migração CommunityApproval."
     },
     {
-      "title": "Comparação e limites de uso",
-      "lead": "Comparação atual simulada",
-      "body": "Regras determinísticas trabalham sobre manchetes e resumos.\nAs referências continuam acessíveis para consulta.\nQuota, reserva e cache controlam as execuções no servidor.\nFree e Plus não realizam cobrança financeira.",
-      "notes": "6:20–7:20. Mostrar resultado claramente identificado como simulado. Concordância entre fontes não comprova verdade. Uma comparação nova consome quota e um resultado reutilizado não deve cobrar uma nova execução. Explicar um teste real de reserva/quota que o apresentador compreenda. Não chamar o comparador de IA real. Fontes: backend/RadarPlural.Domain/Billing, SimulatedAuditor, CompareStory e docs/RENTABILIDADE.md."
+      "title": "Comparação e plano Plus",
+      "lead": "Plus: R$ 9,90 por mês na demonstração",
+      "body": "Comparação simulada sobre manchetes e resumos\nPlus: 60 comparações novas por mês e todos os temas\nReferências ABNT por fonte, como rascunhos revisáveis\nSem contratação ou cobrança financeira real",
+      "notes": "6:20–7:20. Comparação usa regras determinísticas, sem IA real. Concordância não prova verdade. Preço de catálogo Plus R$ 9,90 com quota 60, temas e rascunhos de referências ABNT NBR 6023:2025. O leitor confirma data de acesso e confere autoria, local e publicação na fonte original. Metadados ausentes geram avisos, não informação inventada. Referências não consomem quota de comparação, não fazem scraping e exigem Plus atual no servidor. Copiar tem feedback e alternativa manual. Sem pagamento real. Fontes: Catalog.cs, NewsReference.cs, abnt-reference.ts, docs/REFERENCIAS-ABNT.md e docs/RENTABILIDADE.md."
     },
     {
       "title": "Qualidade e experiência de leitura",
@@ -67,8 +67,8 @@
     {
       "title": "Entrega atual e evolução",
       "lead": "O leitor consulta as fontes e conhece os limites",
-      "body": "Implementado: comunidade com aprovação, interesses, Worker e vídeos em lotes.\n\nSimulado: comparação e experiência de planos sem cobrança.\n\nFuturo: comparação com IA real e pagamentos.",
-      "notes": "8:20–10:00. Fechar com uma história preparada e abrir para perguntas. Código presente não comprova o estado da instância de demonstração. Vídeo pode faltar por cobertura, idade, fila ou falha. Novas funcionalidades dependem de validação própria. Plano B: usar este deck sem depender da demo ao vivo e uma gravação local previamente conferida. Não inventar captura ou gravação já disponível. Fontes: README.md, docs/APRESENTACAO-ATUALIZADA-2026-12-02.md e referência main 91238da consultada em 03/12/2026."
+      "body": "Implementado: comunidade com aprovação, interesses, Worker, vídeos e rascunhos ABNT Plus.\n\nSimulado: comparação e experiência de planos sem cobrança.\n\nFuturo: comparação com IA real e pagamentos.",
+      "notes": "8:20–10:00. Fechar com uma história preparada e abrir para perguntas. Código presente não comprova o estado da instância de demonstração. Vídeo pode faltar por cobertura, idade, fila ou falha. Novas funcionalidades dependem de validação própria. Plano B: usar este deck sem depender da demo ao vivo e uma gravação local previamente conferida. Não inventar captura ou gravação já disponível. Fontes: README.md, docs/APRESENTACAO-ATUALIZADA-2026-12-02.md e referência main 42b049d consultada em 03/12/2026."
     }
   ]
 }
