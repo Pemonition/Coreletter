@@ -2,11 +2,20 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {validate,serialize,escape,safeUrl}=require('./content-core.cjs');
 const deck=require('./conteudo.json');
-test('presentation contains the required topics and a ten-minute route',()=>{
+test('presentation contains the required topics and an eleven-minute route',()=>{
  const result=validate(deck);
- assert.equal(result.slides.length,12);
- assert.equal(result.slides.reduce((n,s)=>n+s.seconds,0),600);
- for(const id of ['publico','comunidade','worker','moderacao','planos'])assert.ok(result.slides.some(s=>s.id===id));
+ assert.equal(result.slides.length,13);
+ assert.equal(result.slides.reduce((n,s)=>n+s.seconds,0),660);
+ for(const id of ['publico','comunidade','worker','moderacao','planos','custo-1000'])assert.ok(result.slides.some(s=>s.id===id));
+});
+test('cost scenario keeps the reproducible budget and capacity caveat',()=>{
+ const cost=validate(deck).slides.find(s=>s.id==='custo-1000');
+ assert.equal(cost.layout,'costs');
+ const subtotal=7*6+(0.25*720*0.106+5*0.35)*6+(100-5)*0.15*6+200+50;
+ assert.ok(Math.abs(subtotal-502.48)<0.0001);
+ assert.equal(Math.ceil(subtotal*1.3/10)*10,660);
+ assert.match(cost.visual.limits,/1.000 simultâneos/);
+ assert.match(cost.notes,/não resultados de benchmark/);
 });
 test('downloaded data cannot terminate its script or create markup',()=>{
  const malicious={...deck,slides:[{...deck.slides[0],title:'</script><img src=x onerror=alert(1)>'}]};

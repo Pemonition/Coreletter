@@ -2,7 +2,7 @@
 
 Abra `Coreletter-Apresentacao.html` em um navegador atualizado. O arquivo contém estilos, ícone, dados e código; não precisa de instalação, servidor ou internet para apresentar. O link opcional da demonstração exige internet.
 
-- **Mapa**: seis ramos para explorar o projeto. **Apresentar**: percurso de 12 telas, com fala sugerida de 10 minutos.
+- **Mapa**: seis ramos para explorar o projeto. **Apresentar**: percurso de 13 telas, com fala sugerida de 11 minutos.
 - Setas avançam/voltam; M abre o mapa, N alterna notas, E abre o editor. Os atalhos não interferem nos campos de edição.
 - **Editar → Aplicar alterações → Baixar HTML atualizado**: guarda uma nova cópia com os ajustes. Aplicar sozinho não salva o arquivo original. Confira o arquivo baixado antes de enviar.
 - O editor permite ajustar títulos, pontos, notas, tempos e campos visuais, adicionar/reordenar telas e desfazer. JSON é uma alternativa para trabalhar em equipe: exporte, edite e importe no editor.
@@ -27,3 +27,6 @@ node --test docs/apresentacao-html/content-core.test.cjs
 ## Verificação
 
 12 telas revisadas visualmente em 1440×900, 1280×720 e 390×844; mapa, navegação, notas, edição, download e desfazer verificados no navegador via HTTP local. Cinco testes de dados/validação passaram. A abertura direta por `file://` não foi executada pelo navegador automatizado por restrição da ferramenta; a autonomia do HTML foi verificada no código. Impressão/PDF requer conferência da prévia.
+
+## Cenário para 1.000 usuários (atualização)
+Tela custo-1000 adicionada em 03/12/2026: orçamento de infraestrutura aproximado de R$ 660/mês para 1.000 MAU e hipótese de 200 DAU. Fórmulas, reservas, fontes e exclusões estão nas notas. Sem benchmark de capacidade; não são 1.000 simultâneos. Seis testes passaram; revisão visual desta nova tela não executada porque a prévia local estava desconectada.

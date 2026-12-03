@@ -1,6 +1,6 @@
 /* Shared by the standalone file and Node verification. No HTML from imported data is trusted. */
 const DeckContent = (() => {
-  const layouts = new Set(['cover','audience','journey','community','architecture','worker','moderation','comparison','plans','quality','demo','closing','standard']);
+  const layouts = new Set(['cover','audience','journey','community','architecture','worker','moderation','comparison','plans','costs','quality','demo','closing','standard']);
   const text = (value, max) => typeof value === 'string' ? value.slice(0, max) : '';
   const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
   const serialize = data => JSON.stringify(data, null, 2).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
