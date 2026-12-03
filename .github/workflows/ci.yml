@@ -5,6 +5,12 @@ on:
 permissions:
   contents: read
 jobs:
+  security-audit-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test fixed read-only audit runner without production secrets
+        run: python3 -B -m unittest discover -s scripts/security-audit/tests -v
   backend:
     runs-on: ubuntu-latest
     env:
