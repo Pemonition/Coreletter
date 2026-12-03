@@ -1,5 +1,9 @@
 # Estado da base automatizada
 
+## Apresentação final — 2026-12-03
+
+Branch `docs/tcc-final-presentation-20261203`: apresentação editável de dez slides em português, com notas, tempos de ensaio e paleta base clara/escura do site. [Deck no Spaces](https://chatgpt.com/space/page_aa3796c63ee0819189d914b73a438af5). Fonte e roteiro de uso em `docs/presentation-2026-12-03/`. Referência de código `cb9e3ef`: comunidade/público, feed pessoal, arquitetura, Worker, denúncia/ocultação, comparação simulada e limites. Aprovação prévia de publicações permanece futura nesta fotografia. Dez slides renderizados e inspecionados individualmente, sem recorte ou sobreposição observados. Notas finais salvas no deck. Sem mudança de aplicação, merge, deploy, compartilhamento público ou gravação de demo. Reconciliar o material após novas entregas de moderação e ensaiar na instância/projetor antes da banca.
+
 ## Temas com gradiente — 2026-12-01
 
 Sugestão do professor na apresentação de 01/12 ("diferencial visual: paleta de cores com gradiente", registrada no grupo por Davidy e Lindomar). O post de referência no X não pôde ser aberto pela rede da sessão de IA; as paletas são originais e podem ser ajustadas quando a equipe trouxer as cores do post.
