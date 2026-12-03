@@ -53,3 +53,20 @@ Curtida discreta em histórias, notícias da linha do tempo e descobertas da com
 - PUT /likes/{kind}/{id} -> 200 {id,count,liked:true}; autenticado; idempotente. 404 se o alvo não existe (post oculto e notícia descartada contam como inexistentes) ou `kind` desconhecido.
 - DELETE /likes/{kind}/{id} -> 200 {id,count,liked:false}; autenticado; idempotente.
 - Curtidas são apagadas junto com a conta (cascata). `TargetId` não tem chave estrangeira (aponta para 3 tabelas): curtidas de post excluído ficam órfãs e invisíveis.
+
+
+## Revisão prévia da comunidade (#79)
+
+`POST /api/posts` cria uma submissão `pending`, inclusive para administradores.
+`GET /api/posts/mine?page=1&pageSize=20` exige login e retorna somente as próprias
+submissões, com `moderationStatus`, `moderationReason`, `reviewedAt` e `hidden`.
+Feed, salvos, denúncias e curtidas aceitam apenas publicações aprovadas e visíveis.
+
+Administradores ativos no banco podem consultar
+`GET /api/moderation/submissions?status=pending&page=1&pageSize=20` e decidir via
+`PUT /api/moderation/submissions/{id}/decision`, JSON
+`{"decision":"approved"}` ou `{"decision":"rejected","reason":"Motivo da recusa"}`.
+Recusa exige motivo entre 5 e 1000 caracteres; revisão concorrente/repetida recebe
+409 e não substitui a primeira decisão. Papel revogado no banco recebe 403 mesmo
+com cookie antigo. A migração preserva conteúdo legado, mas exige revisão antes de
+voltar ao feed. Mais detalhes: `docs/MODERACAO-PREVIA.md`.
