@@ -1,5 +1,6 @@
 import { TopicIcon } from '../topic-icon';
 import { LikeButton } from './like-button';
+import { AbntReference } from './abnt-reference';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api, Auth, Comparison, Status, StoryDto, ago } from './core';
@@ -12,7 +13,7 @@ const ST: Record<Status, { icon: string; label: string; cls: string }> = {
 };
 
 @Component({
-  selector: 'app-story', standalone: true, imports: [TopicIcon, LikeButton],
+  selector: 'app-story', standalone: true, imports: [TopicIcon, LikeButton, AbntReference],
   host: { '[class]': 'cls()' },
   template: `
   <article class="story-card bg-surface border border-line rounded-card shadow-card p-4 sm:p-6">
@@ -34,7 +35,7 @@ const ST: Record<Status, { icon: string; label: string; cls: string }> = {
           <li class="py-3 flex gap-3">
             <span class="w-6 h-6 mt-0.5 rounded-full bg-accent text-paper grid place-items-center text-xs font-semibold shrink-0" aria-hidden="true">{{ r[0][0] }}</span>
             <div class="min-w-0"><b class="text-sm font-semibold">{{ r[0] }}</b>
-              @for (t of r[1]; track t.u) { <a [href]="t.u" target="_blank" rel="noopener noreferrer" class="block underline underline-offset-2 decoration-line hover:decoration-ink">{{ t.t }}</a> }
+              @for (t of r[1]; track t.u) { <a [href]="t.u" target="_blank" rel="noopener noreferrer" class="block underline underline-offset-2 decoration-line hover:decoration-ink">{{ t.t }}</a><app-abnt-reference [itemId]="t.id" /> }
             </div>
           </li>
         }
@@ -80,8 +81,8 @@ export class StoryBlock {
   c = signal<Comparison | null>(null); busy = signal(false); err = signal('');
   // Agrupa por veículo: "3 veículos" e 3 linhas, mesmo quando um veículo publicou duas manchetes.
   rows = computed(() => {
-    const m = new Map<string, { t: string; u: string }[]>();
-    for (const i of this.s().items) m.set(i.sourceName, [...(m.get(i.sourceName) ?? []), { t: i.title, u: i.url }]);
+    const m = new Map<string, { id: string; t: string; u: string }[]>();
+    for (const i of this.s().items) m.set(i.sourceName, [...(m.get(i.sourceName) ?? []), { id: i.id, t: i.title, u: i.url }]);
     return [...m];
   });
   when = () => ago(this.s().lastPublishedAt);

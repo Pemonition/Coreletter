@@ -4,6 +4,16 @@
 
 Branch `docs/presentation-release-sync-20261203`: complemento autônomo `docs/presentation-2026-12-03/coreletter-presentation.html`, dez slides PT e notas, sem CDN/rede/instalação. Navegação por teclado/botões, impressão com notas e preferência de movimento reduzido. Fonte `deck.json` atualizada para `91238da`, incluindo aprovação administrativa antes de publicação. Edge headless aprovou navegação, notas, foco, impressão, 1280/390px, ausência de overflow e zero pedidos externos/erros. Capturas de abertura/fechamento inspecionadas. Spaces permanece fotografia anterior até sincronização explícita da entrega final; não presume deploy, aprovação em projetor ou gravação de demo.
 
+## Preço Plus e cards concisos — 2026-12-03
+
+Branch `fix/plus-pricing-20261203`, issue #81: catálogo compartilhado passa de R$ 19,90 para R$ 9,90 mantendo quota 60; card Plus na rota ativa mostra “Tudo o que está incluso no Free +” e quota ampliada, temas e referências ABNT (integradas na #95). Cards usam flex para alinhar status/ações. Sem cobrança real ou novo fluxo de assinatura. Modelo hipotético atualizado em `RENTABILIDADE.md` (margem 46,5%, equilíbrio 174). TDD: RED de preço 9,90 versus 19,90; GREEN 29 testes financeiros/catálogo. Build Angular de produção e script de navegador `Test-PlanCards.mjs` aprovados: visitante/Free/Plus em 1280/390/320px, preço, benefícios, avisos sem cobrança, alinhamento e ausência de overflow do documento. Capturas 1280/390px inspecionadas; API fictícia, sem validação de produção. Critérios e limites em `QA-PLUS-PRICING-2026-12-03.md`.
+
+
+## Referências ABNT Plus — 2026-12-03
+
+Issue #80, branch `feat/plus-abnt-references-20261203`: endpoint protegido pelo plano Plus atual no banco, referências por fonte com data de acesso confirmada pelo leitor, cópia com feedback/fallback manual e CTA para Free. Metadados RSS incompletos são rascunhos explícitos; não fabrica autor/data e não faz scraping. Contrato em `backend/API.md`, fontes/limites/testes em [REFERENCIAS-ABNT.md](REFERENCIAS-ABNT.md). 304 testes .NET com PG17 descartável, 21 Node e builds Angular dev/prod passaram na base `cb9e3ef`. Sem migração, cobrança ou mudança real de plano. Complemento operacional da #82 em [OPERACAO-NEON-SEGURANCA.md](OPERACAO-NEON-SEGURANCA.md), procedimento documentado sem execução real.
+
+
 ## Player e favicon — 2026-12-03
 
 Branch `fix/player-favicon-20261203`: favicon SVG adaptativo via CSS interno, asset configurado no Angular e link HTML; controles próprios de reprodução, posição, volume, velocidade e tela cheia no modal. Mantida a correção de Henrique (#88), transcrição e devolução de foco. O script `scripts/Test-Player.mjs` precisa de build development (usa o debug Angular apenas como harness), Playwright e ffmpeg local; mídia fictícia é gerada nos artefatos ignorados.
