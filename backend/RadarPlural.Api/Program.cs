@@ -459,5 +459,92 @@ app.MapGet("/api/me/usage", async (HttpContext ctx, AppDb db, RadarPlural.Domain
 // Painel administrativo (membros, planos, administradores e indicadores): Admin.cs.
 app.MapAdmin();
 app.MapLikes();
-
+app.MapNewsReferences();
 app.MapCommunityModeration();
+
+// Comparação mais recente de uma história (contrato v1). Pública. "outdated" = a história mudou depois.
+app.MapGet("/api/stories/{id:guid}/comparison", async (Guid id, RadarPlural.Pipeline.IAuditStore audits, RadarPlural.Pipeline.IStoryReader stories, CancellationToken ct) =>
+{
+    var latest = await audits.LatestAsync(id, ct);
+    if (latest is null) return Results.NotFound(new { error = "Esta história ainda não foi comparada.", code = "ainda_nao_comparada" });
+    var story = await stories.ReadAsync(id, ct);
+    return Results.Ok(new { comparison = latest.Value.Result, outdated = story is not null && story.Version != latest.Value.StoryVersion });
+}).RequireRateLimiting("api");
+
+// Comparar agora (contrato v1 + RN01/RN03): cache de 24 h não gasta quota; Idempotency-Key evita cobrança dupla.
+app.MapPost("/api/comparisons", async (CompareInput input, HttpContext ctx, AppDb db, RadarPlural.Pipeline.Comparison.CompareStory compare, CancellationToken ct) =>
+{
+    if (input.StoryId is not { } storyId) return Results.BadRequest(new { error = "Informe storyId.", code = "entrada_invalida" });
+    var key = Guid.TryParse(ctx.Request.Headers["Idempotency-Key"], out var k) ? k : Guid.NewGuid();
+    var memberId = Id(ctx);
+    var member = await db.Members.AsNoTracking().SingleOrDefaultAsync(x => x.Id == memberId, ct);
+    if (member is null) return Results.Unauthorized();
+    var outcome = await compare.RunAsync(member.Id, RadarPlural.Domain.Billing.PlanCatalog.Find(member.PlanId), storyId, key, ct);
+    return outcome.ErrorCode switch
+    {
+        null => Results.Ok(new { comparison = outcome.Result, usage = new { units = outcome.Units, fromCache = outcome.FromCache } }),
+        "historia_inexistente" => Results.NotFound(new { error = "História não encontrada.", code = outcome.ErrorCode }),
+        "entrada_invalida" => Results.BadRequest(new { error = "A história precisa de 2 ou mais fontes para comparar.", code = outcome.ErrorCode }),
+        "quota_esgotada" => Results.Json(new { error = "Você usou todas as comparações do seu plano neste mês.", code = outcome.ErrorCode }, statusCode: 403),
+        "chave_reutilizada" => Results.Problem(
+            title: "Chave de idempotência já utilizada.",
+            detail: "Esta chave de idempotência já foi usada em outra comparação. Gere uma nova chave para tentar novamente.",
+            statusCode: StatusCodes.Status409Conflict,
+            extensions: new Dictionary<string, object?>
+            {
+                ["code"] = outcome.ErrorCode,
+                ["error"] = "Esta chave de idempotência já foi usada em outra comparação. Gere uma nova chave para tentar novamente."
+            }),
+        _ => Results.Json(new { error = "O comparador está indisponível. Nada foi descontado da sua quota.", code = outcome.ErrorCode }, statusCode: 503)
+    };
+}).RequireAuthorization().RequireRateLimiting("api");
+
+// Denúncia de publicação já ocultada está resolvida: sai da fila de moderação (docs/PRODUCAO.md, item 6).
+app.MapGet("/api/moderation/reports", async (HttpContext ctx, AppDb db) =>
+{
+    if (!await CommunityModeration.IsActiveAdminAsync(ctx, db)) return Results.StatusCode(403);
+    return Results.Ok(await db.Reports.AsNoTracking().Where(x => db.Posts.Any(p => p.Id == x.PostId && !p.Hidden && p.ModerationStatus == PublicationStatus.Approved))
+        .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(100).Select(x => new { x.Id, x.PostId, x.Reason, x.CreatedAt }).ToListAsync());
+}).RequireAuthorization(p => p.RequireRole("admin")).RequireRateLimiting("api");
+
+app.MapPut("/api/moderation/posts/{id:guid}/hide", async (Guid id, HttpContext ctx, AppDb db) =>
+{
+    if (!await CommunityModeration.IsActiveAdminAsync(ctx, db)) return Results.StatusCode(403);
+    var post = await db.Posts.FindAsync(id);
+    if (post is null) return Results.NotFound();
+    post.Hidden = true;
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+}).RequireAuthorization(p => p.RequireRole("admin")).RequireRateLimiting("api");
+
+app.MapFallback("/api/{**path}", () => Results.NotFound(new { error = "Endpoint não encontrado." }));
+app.MapFallbackToFile("index.html");
+
+app.Run();
+
+static Guid Id(HttpContext ctx) => Guid.Parse(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+static object UserDto(Member user) => new { user.Id, user.Email, user.DisplayName, user.IsAdmin };
+
+static object PostDto(Post p, bool saved) => new { p.Id, p.Url, p.Title, p.Topic, p.Type, p.Comment, p.AuthorId, p.AuthorName, p.CreatedAt, p.ModerationStatus, isSaved = saved };
+
+static object VideoDto(StoryVideoSummary? asset) => new
+{
+    status = asset?.Status ?? "not_generated",
+    url = asset?.Status == "ready" ? asset.AssetUrl : null,
+    durationSeconds = asset?.DurationSeconds,
+    transcript = asset?.Transcript,
+    generatedAt = asset?.GeneratedAt
+};
+
+static IResult Error(string message) => Results.BadRequest(new { error = message });
+
+static Task SignIn(HttpContext ctx, Member user)
+{
+    var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, user.Id.ToString()), new(ClaimTypes.Name, user.DisplayName) };
+    if (user.IsAdmin) claims.Add(new(ClaimTypes.Role, "admin"));
+    return ctx.SignInAsync(new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));
+}
+public partial class Program { }
+record PlanInput(string? PlanId);
+record CompareInput(Guid? StoryId);

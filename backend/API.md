@@ -55,7 +55,6 @@ Curtida discreta em histórias, notícias da linha do tempo e descobertas da com
 - Curtidas são apagadas junto com a conta (cascata). `TargetId` não tem chave estrangeira (aponta para 3 tabelas): curtidas de post excluído ficam órfãs e invisíveis.
 
 
-
 ## Revisão prévia da comunidade (#79)
 
 `POST /api/posts` cria uma submissão `pending`, inclusive para administradores.
@@ -71,3 +70,11 @@ Recusa exige motivo entre 5 e 1000 caracteres; revisão concorrente/repetida rec
 409 e não substitui a primeira decisão. Papel revogado no banco recebe 403 mesmo
 com cookie antigo. A migração preserva conteúdo legado, mas exige revisão antes de
 voltar ao feed. Mais detalhes: `docs/MODERACAO-PREVIA.md`.
+
+
+## Referências de notícias (Plus)
+
+- GET /news/{id}/reference?accessedOn=AAAA-MM-DD -> {text,standard,needsReview,missingFields,warnings}; autenticado e `Members.PlanId == "plus"` conferido no banco a cada pedido. Admin não tem bypass de plano. Apenas `FeedItems.Status == "triado"`; notícia inexistente/descartada retorna 404.
+- 401 sem sessão/membro; 403 `code:"plus_required"` para Free; 400 data ausente/inválida; 422 link inválido no registro. `Cache-Control: no-store`, `Vary: Cookie` e rate limit `api`. Não modifica quota nem dados persistidos.
+- `accessedOn` é a data de consulta à fonte confirmada pelo leitor, não a hora de geração. Formato ISO; mínimo 1900; máximo dia UTC seguinte (acomoda fusos adiantados). A UI limita ao dia local atual.
+- Formata os metadados armazenados; não baixa a URL. `standard` é `ABNT NBR 6023:2025`; resultado é rascunho (`needsReview:true`) pois autoria/local/edição não são coletados. Data de publicação ausente recebe marcador explícito para completar; nunca usa data de coleta. Guia e fontes: `docs/REFERENCIAS-ABNT.md`.
