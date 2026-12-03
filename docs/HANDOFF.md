@@ -215,5 +215,5 @@ já concluída retorna conflito. Público/salvos/curtidas/denúncias excluem pen
 Migração preserva conteúdo antigo e o coloca na fila, sem aprovação presumida.
 RSS/vídeos não são afetados. Scripts de API e seed respeitam aprovação explícita.
 Critérios/impacto: docs/MODERACAO-PREVIA.md. Testes HTTP PostgreSQL de aprovação,
-isolamento, recusa e revogação: 3 aprovados. Validação completa/CI/publicação ainda
-pendentes neste registro; não equivale a revisão humana do conteúdo de produção.
+isolamento, recusa e revogação: 3 aprovados. Suite local 301/301, frontend 18/18 + development e QA Edge sintético aprovados;
+CI backend/frontend/video/container verdes. Publicação ainda pendente neste registro; não equivale a revisão humana do conteúdo de produção.

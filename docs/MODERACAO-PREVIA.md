@@ -14,3 +14,16 @@
 ## Impacto de publicação
 
 A migração coloca posts legados sem revisão na fila (conteúdo não é excluído). A comunidade pode ficar vazia até os administradores revisarem os itens. Notícias RSS e vídeos do Radar não passam por esse fluxo e continuam disponíveis. Não gerar aprovação automática para contornar a revisão na demo.
+
+
+## Verificação executada
+
+RED dos três cenários HTTP registrado antes da implementação. GREEN com PostgreSQL
+17 descartável: 301 testes totais aprovados, nenhum ignorado (antes de incorporar
+as demais entregas paralelas). 18 testes Node e compilação Angular development
+aprovados. Edge com API sintética verificou estado pendente, ausência de ações
+sociais, revisão/recusa por admin, feedback do autor e celular 390px sem overflow.
+Captura mobile inspecionada. Os testes de autorização usam API/PostgreSQL reais;
+a fixture visual não substitui autenticação nem validação editorial em produção.
+CI também executou o cenário completo Test-Api com admin fictício, incluindo
+aprovação explícita antes de filtros, salvamento, denúncias e ocultação.

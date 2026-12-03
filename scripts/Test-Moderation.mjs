@@ -52,7 +52,7 @@ const base=`http://127.0.0.1:${server.address().port}`;
 try{
  const page=await newPage({viewport:{width:1280,height:800}});
  await page.addInitScript(()=>localStorage.setItem('cl_quick_start_v1','seen'));
- await page.goto(base);
+ await page.goto(base+'/personalizado');
  await page.getByRole('button',{name:'Minhas publicações'}).click();
  await page.getByText('Descoberta para revisão',{exact:false}).first().waitFor();
  await page.getByText('Pendente de revisão',{exact:true}).waitFor();
