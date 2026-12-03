@@ -55,6 +55,8 @@ try{
  await page.screenshot({path:resolve(output,'guide-desktop.png')});
  await page.keyboard.press('Escape');await guide.waitFor({state:'detached'});
  assert.equal(await page.evaluate(()=>localStorage.getItem('cl_quick_start_v1')),'seen');
+ // A closed native dialog leaves the accessibility tree before Angular destroys its host and restores focus.
+ await page.waitForFunction(()=>document.activeElement?.id==='quick-start-trigger');
  assert.equal(await page.evaluate(()=>document.activeElement.textContent.trim()),'Como usar');
  await page.getByRole('button',{name:'Esportes',exact:true}).waitFor();
  await page.reload();await page.getByRole('button',{name:'Esportes',exact:true}).waitFor();
