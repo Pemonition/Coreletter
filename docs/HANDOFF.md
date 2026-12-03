@@ -1,5 +1,9 @@
 # Estado da base automatizada
 
+## Apresentação offline e sincronização de fatos — 2026-12-03
+
+Branch `docs/presentation-release-sync-20261203`: complemento autônomo `docs/presentation-2026-12-03/coreletter-presentation.html`, dez slides PT e notas, sem CDN/rede/instalação. Navegação por teclado/botões, impressão com notas e preferência de movimento reduzido. Fonte `deck.json` atualizada para `42b049d`, incluindo aprovação administrativa, Plus R$ 9,90 e rascunhos ABNT com revisão obrigatória. Edge headless aprovou navegação, notas, foco, impressão, 1280/390px, ausência de overflow e zero pedidos externos/erros. Capturas de abertura/fechamento inspecionadas. Spaces sincronizado e salvo (versão 7), dez slides renderizados novamente e slides alterados 7/8/10 inspecionados. Não presume deploy, aprovação em projetor ou gravação de demo.
+
 ## Preço Plus e cards concisos — 2026-12-03
 
 Branch `fix/plus-pricing-20261203`, issue #81: catálogo compartilhado passa de R$ 19,90 para R$ 9,90 mantendo quota 60; card Plus na rota ativa mostra “Tudo o que está incluso no Free +” e quota ampliada, temas e referências ABNT (integradas na #95). Cards usam flex para alinhar status/ações. Sem cobrança real ou novo fluxo de assinatura. Modelo hipotético atualizado em `RENTABILIDADE.md` (margem 46,5%, equilíbrio 174). TDD: RED de preço 9,90 versus 19,90; GREEN 29 testes financeiros/catálogo. Build Angular de produção e script de navegador `Test-PlanCards.mjs` aprovados: visitante/Free/Plus em 1280/390/320px, preço, benefícios, avisos sem cobrança, alinhamento e ausência de overflow do documento. Capturas 1280/390px inspecionadas; API fictícia, sem validação de produção. Critérios e limites em `QA-PLUS-PRICING-2026-12-03.md`.
