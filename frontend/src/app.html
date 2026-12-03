@@ -132,8 +132,9 @@
         <div class="card-meta">
           <app-topic-icon [topic]="story.topic" />
           <span class="badge">{{story.sourceCount}} fontes</span
-          ><span class="topic">{{story.topic}}</span>
+          ><span class="topic">{{topicName(story.topic)}}</span>
           <time>{{story.lastPublishedAt | date:'dd/MM · HH:mm'}}</time>
+          <app-like-button [kind]="'story'" [id]="story.id" subject="esta história" />
         </div>
         <h3>{{story.title}}</h3>
         <ul class="story-sources">
@@ -177,6 +178,7 @@
           <span class="badge">{{item.sourceCount}} fontes</span>
           <span class="topic">{{topicName(item.topic)}}</span>
           <time>{{item.lastPublishedAt | date:'dd/MM · HH:mm'}}</time>
+          <app-like-button [kind]="'story'" [id]="item.id" subject="esta história" />
         </div>
         <h3>{{item.title}}</h3>
         @if(item.video.url){
@@ -255,7 +257,8 @@
           </div>
         </div>
         <div class="card-actions">
-          <button (click)="save(post)" [attr.aria-pressed]="post.isSaved">
+          <app-like-button [kind]="'post'" [id]="post.id" subject="esta descoberta" />
+          <button class="save-btn" (click)="save(post)" [attr.aria-pressed]="post.isSaved">
             {{post.isSaved?'◆ Salvo':'◇ Salvar'}}</button
           ><button (click)="report(post)">Denunciar</button
           >@if(user()?.id===post.authorId){<button

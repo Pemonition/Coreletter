@@ -11,6 +11,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options),
     public DbSet<MemberInterest> MemberInterests => Set<MemberInterest>();
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<SavedPost> Saved => Set<SavedPost>();
+    public DbSet<ContentLike> ContentLikes => Set<ContentLike>();
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<FeedItem> FeedItems => Set<FeedItem>();
     public DbSet<Story> Stories => Set<Story>();
@@ -44,6 +45,15 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options),
                 t.HasCheckConstraint("CK_StoryVideoAssets_ContentSize", "\"Content\" IS NULL OR octet_length(\"Content\") <= 3145728");
                 t.HasCheckConstraint("CK_StoryVideoAssets_Duration", "\"DurationSeconds\" IS NULL OR \"DurationSeconds\" > 0");
             });
+        });
+        // Curtidas (Likes.cs): uma por membro e alvo; o índice por (tipo, alvo) acelera a contagem em lote.
+        b.Entity<ContentLike>(e =>
+        {
+            e.HasKey(x => new { x.MemberId, x.Kind, x.TargetId });
+            e.Property(x => x.Kind).HasMaxLength(10);
+            e.HasIndex(x => new { x.Kind, x.TargetId });
+            e.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("CK_ContentLikes_Kind", "\"Kind\" IN ('story', 'news', 'post')"));
         });
         b.Entity<SavedPost>().HasKey(x => new { x.MemberId, x.PostId });
         b.Entity<SavedPost>().HasOne<Post>().WithMany().HasForeignKey(x => x.PostId).OnDelete(DeleteBehavior.Cascade);
