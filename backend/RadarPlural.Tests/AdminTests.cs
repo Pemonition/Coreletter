@@ -28,6 +28,28 @@ public class AdminIntegrationTests(PostgresFixture pg)
 {
     private const string Password = "SenhaAdminTeste123!";
 
+    [IntegrationFact]
+    public async Task LoginUpgradesLegacyHashOnlyForTheCorrectPassword()
+    {
+        await ResetAsync();
+        var member = await SeedMemberAsync("legacy");
+        var oldHash = member.PasswordHash;
+        await using var api = await ApiServer.StartAsync(ApiConnectionString());
+        using var client = api.CreateClient();
+        var failed = await client.PostAsJsonAsync("/api/auth/login", new { email = member.Email, password = "WrongPassword123!" });
+        Assert.Equal(HttpStatusCode.Unauthorized, failed.StatusCode);
+        Assert.Equal(oldHash, await pg.ScalarAsync<string>("""SELECT "PasswordHash" FROM "Members" WHERE "Id" = $1""", member.Id));
+        var login = await client.PostAsJsonAsync("/api/auth/login", new { email = member.Email, password = Password });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var upgraded = await pg.ScalarAsync<string>("""SELECT "PasswordHash" FROM "Members" WHERE "Id" = $1""", member.Id);
+        Assert.NotEqual(oldHash, upgraded);
+        var options = new PasswordHasherOptions { IterationCount = 210_000 };
+        var hasher = new PasswordHasher<Member>(Microsoft.Extensions.Options.Options.Create(options));
+        Assert.Equal(PasswordVerificationResult.Success, hasher.VerifyHashedPassword(member, upgraded, Password));
+        Assert.DoesNotContain("PasswordHash", await login.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);
+    }
+
     private async Task ResetAsync() => await pg.ExecAsync("""
         DELETE FROM "StoryAudits";
         DELETE FROM "UsageReservations";

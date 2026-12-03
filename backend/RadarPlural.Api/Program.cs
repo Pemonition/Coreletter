@@ -46,6 +46,7 @@ foreach (var plan in RadarPlural.Domain.Billing.PlanCatalog.All)
 // Chaves que protegem o cookie ficam no banco: reinício ou novo deploy do container não derruba as sessões.
 builder.Services.AddDataProtection().PersistKeysToDbContext<AppDb>().SetApplicationName("coreletter");
 
+builder.Services.Configure<PasswordHasherOptions>(AuthenticationSecurity.ConfigurePasswordHasher);
 builder.Services.AddSingleton<IPasswordHasher<Member>, PasswordHasher<Member>>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
@@ -54,7 +55,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     o.Cookie.HttpOnly = true;
     o.Cookie.SameSite = SameSiteMode.Strict;
     o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
-    o.ExpireTimeSpan = TimeSpan.FromHours(8);
+    AuthenticationSecurity.ConfigureSession(o);
     o.Events.OnRedirectToLogin = c =>
     {
         c.Response.StatusCode = 401;
@@ -176,9 +177,17 @@ app.MapPost("/api/auth/register", async (RegisterInput input, AppDb db, IPasswor
 app.MapPost("/api/auth/login", async (LoginInput input, AppDb db, IPasswordHasher<Member> hasher, HttpContext ctx) =>
 {
     var user = await db.Members.SingleOrDefaultAsync(x => x.Email == (input.Email ?? "").Trim().ToLowerInvariant());
-    if (user is null || input.Password is null || input.Password.Length > 128 || hasher.VerifyHashedPassword(user, user.PasswordHash, input.Password) == PasswordVerificationResult.Failed) return Results.Json(new { error = "Credenciais inválidas." }, statusCode: 401);
-    await SignIn(ctx, user);
-    return Results.Ok(UserDto(user));
+    var verification = user is null || input.Password is null || input.Password.Length > 128
+        ? PasswordVerificationResult.Failed
+        : hasher.VerifyHashedPassword(user, user.PasswordHash, input.Password);
+    if (verification == PasswordVerificationResult.Failed) return Results.Json(new { error = "Credenciais inválidas." }, statusCode: 401);
+    if (verification == PasswordVerificationResult.SuccessRehashNeeded)
+    {
+        user!.PasswordHash = hasher.HashPassword(user, input.Password!);
+        await db.SaveChangesAsync();
+    }
+    await SignIn(ctx, user!);
+    return Results.Ok(UserDto(user!));
 }).RequireRateLimiting("api");
 
 app.MapPost("/api/auth/logout", async (HttpContext ctx) =>
