@@ -16,7 +16,13 @@
             "styles": [
               "src/styles.css"
             ],
-            "outputPath": "dist/radarplural"
+            "outputPath": "dist/radarplural",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ]
           },
           "configurations": {
             "production": {
