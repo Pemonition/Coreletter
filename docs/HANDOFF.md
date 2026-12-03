@@ -4,6 +4,10 @@
 
 Branch `fix/video-size-budget-20261203`: diagnóstico da execução `47160775103`, coleta aprovada e lote com três MP4 prontos/um acima de 3 MiB. Novo fallback recodifica apenas MP4 grande uma vez no FFmpeg do host, preservando áudio, limite final, lote e cooldown. Sem render/TTS adicional. 23 testes Node com mídia sintética real passaram, cinco testes de orçamento repetidos após sanitização de timeout; Worker Release sem avisos/erros. Sem execução de produção. Critérios, diagnóstico e limites em `QA-VIDEO-BUDGET-2026-12-03.md`.
 
+## Proteção opcional do key ring — 2026-12-03
+
+Branch `feat/data-protection-certificate-20261203`: configuração opt-in de certificado PFX RSA para proteger novas chaves Data Protection no PostgreSQL, com certificado anterior opcional para rotação. Sem opções, comportamento legado permanece com aviso; opções inválidas falham fechadas com mensagem genérica. Sete testes aprovados usam exclusivamente certificados e XML efêmeros em memória, incluindo cifragem real, reinício e rotação. Manual e variáveis Render em [CHAVES-DATA-PROTECTION.md](CHAVES-DATA-PROTECTION.md). Nenhum certificado real foi criado/configurado; XML legado em claro não é recriptografado e nenhuma sessão/chave foi revogada. Ativação, tratamento do legado, TLS, grants e restauração seguem pendentes operacionais da #82.
+
 ## Apresentação offline e sincronização de fatos — 2026-12-03
 
 Branch `docs/presentation-release-sync-20261203`: complemento autônomo `docs/presentation-2026-12-03/coreletter-presentation.html`, dez slides PT e notas, sem CDN/rede/instalação. Navegação por teclado/botões, impressão com notas e preferência de movimento reduzido. Fonte `deck.json` atualizada para `42b049d`, incluindo aprovação administrativa, Plus R$ 9,90 e rascunhos ABNT com revisão obrigatória. Edge headless aprovou navegação, notas, foco, impressão, 1280/390px, ausência de overflow e zero pedidos externos/erros. Capturas de abertura/fechamento inspecionadas. Spaces sincronizado e salvo (versão 7), dez slides renderizados novamente e slides alterados 7/8/10 inspecionados. Não presume deploy, aprovação em projetor ou gravação de demo.
