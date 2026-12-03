@@ -30,8 +30,11 @@ public static class LikeEndpoints
             var list = ParseIds(ids);
             if (list is null) return Error($"ids deve ter de 1 a {MaxIds} identificadores válidos separados por vírgula.");
 
+            var visible = kind == "post"
+                ? await db.Posts.Where(p => list.Contains(p.Id) && !p.Hidden && p.ModerationStatus == PublicationStatus.Approved).Select(p => p.Id).ToListAsync(ct)
+                : list;
             var counts = await db.ContentLikes.AsNoTracking()
-                .Where(x => x.Kind == kind && list.Contains(x.TargetId))
+                .Where(x => x.Kind == kind && visible.Contains(x.TargetId))
                 .GroupBy(x => x.TargetId)
                 .Select(g => new { Id = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.Id, x => x.Count, ct);
@@ -41,7 +44,7 @@ public static class LikeEndpoints
             {
                 var memberId = MemberId(ctx);
                 mine = await db.ContentLikes.AsNoTracking()
-                    .Where(x => x.Kind == kind && x.MemberId == memberId && list.Contains(x.TargetId))
+                    .Where(x => x.Kind == kind && x.MemberId == memberId && visible.Contains(x.TargetId))
                     .Select(x => x.TargetId)
                     .ToListAsync(ct);
             }
@@ -95,11 +98,12 @@ public static class LikeEndpoints
     {
         "story" => db.Stories.AsNoTracking().AnyAsync(x => x.Id == id, ct),
         "news" => db.FeedItems.AsNoTracking().AnyAsync(x => x.Id == id && x.Status == "triado", ct),
-        _ => db.Posts.AsNoTracking().AnyAsync(x => x.Id == id && !x.Hidden, ct),
+        _ => db.Posts.AsNoTracking().AnyAsync(x => x.Id == id && !x.Hidden && x.ModerationStatus == PublicationStatus.Approved, ct),
     };
 
     private static async Task<object> StateAsync(AppDb db, string kind, Guid id, Guid memberId, CancellationToken ct)
     {
+        if (kind == "post" && !await TargetExistsAsync(db, kind, id, ct)) return new { id, count = 0, liked = false };
         var count = await db.ContentLikes.AsNoTracking().CountAsync(x => x.Kind == kind && x.TargetId == id, ct);
         var liked = await db.ContentLikes.AsNoTracking().AnyAsync(x => x.Kind == kind && x.TargetId == id && x.MemberId == memberId, ct);
         return new { id, count, liked };

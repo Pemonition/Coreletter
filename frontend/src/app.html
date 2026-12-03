@@ -8,6 +8,7 @@
     @if(user()){
     <button [class.active]="view==='personalized'" [attr.aria-current]="view==='personalized' ? 'page' : null" (click)="select('personalized')">
       <span>✦</span> Meu feed</button>
+    <button [class.active]="view==='mine'" [attr.aria-current]="view==='mine' ? 'page' : null" (click)="select('mine')"><span>▤</span> Minhas publicações</button>
     <button [class.active]="view==='interests'" [attr.aria-current]="view==='interests' ? 'page' : null" (click)="select('interests')">
       <span>◎</span> Meus interesses</button>
     }
@@ -50,13 +51,12 @@
     <div class="section-heading">
       <div>
         <h2>
-          {{view==='stories'?'A mesma notícia, vários veículos':view==='saved'?'Sua coleção':view==='moderation'?'Central de
+          {{view==='mine'?'Minhas publicações':view==='stories'?'A mesma notícia, vários veículos':view==='saved'?'Sua coleção':view==='moderation'?'Central de
           moderação':view==='interests'?'Seu radar começa pelo que te interessa':view==='personalized'?'Seu feed de notícias em vídeo':'No radar da comunidade'}}
         </h2>
         <p>
-          {{view==='stories'?'Histórias contadas por 2 ou mais fontes. Compare o que concordam, onde divergem e o que só uma diz.':view==='saved'?'Descobertas que você quer
-          revisitar.':view==='moderation'?'Analise as denúncias antes de ocultar
-          conteúdo.':view==='interests'?'Escolha temas para personalizar as histórias e os vídeos que aparecem para você.':view==='personalized'?'Notícias de fontes diferentes, organizadas pelos temas que você escolheu.':'Mais recentes primeiro. Você escolhe o que explorar.'}}
+          {{view==='mine'?'Acompanhe a revisão e consulte o motivo de uma recusa.':view==='stories'?'Histórias contadas por 2 ou mais fontes. Compare o que concordam, onde divergem e o que só uma diz.':view==='saved'?'Descobertas que você quer
+          revisitar.':view==='moderation'?'Revise novas publicações e denúncias de conteúdo aprovado.':view==='interests'?'Escolha temas para personalizar as histórias e os vídeos que aparecem para você.':view==='personalized'?'Notícias de fontes diferentes, organizadas pelos temas que você escolheu.':'Mais recentes primeiro. Você escolhe o que explorar.'}}
         </p>
       </div>
 
@@ -214,7 +214,24 @@
     </nav>
     }
     }
-    }@else if(view==='moderation'){@for(report of reports();track report.id){
+    }@else if(view==='moderation'){
+    <h3>Publicações aguardando aprovação</h3>
+    <p>Revise conteúdo e destino do link. Esta fila não executa antivírus nem garante segurança da fonte.</p>
+    @for(submission of submissions();track submission.id){
+    <article class="report">
+      <span class="badge">Pendente</span><h3>{{submission.title}}</h3>
+      <p>{{submission.comment}}</p><p>Enviado por {{submission.authorName}}</p>
+      <a [href]="safeUrl(submission.url)" target="_blank" rel="noopener noreferrer">Consultar link original ↗</a>
+      <label [attr.for]="'reason-'+submission.id">Motivo da recusa (obrigatório para recusar)</label>
+      <textarea [id]="'reason-'+submission.id" [(ngModel)]="reviewReasons[submission.id]" [ngModelOptions]="{standalone:true}" maxlength="1000" rows="2"></textarea>
+      <div class="card-actions">
+        <button class="primary" (click)="decide(submission,'approved')" [disabled]="reviewing()===submission.id">Aprovar publicação</button>
+        <button class="secondary" (click)="decide(submission,'rejected')" [disabled]="reviewing()===submission.id">Recusar publicação</button>
+      </div>
+    </article>
+    }@empty{<p>Nenhuma publicação pendente.</p>}
+    <h3>Denúncias de publicações já aprovadas</h3>
+    @for(report of reports();track report.id){
     <article class="report">
       <span class="badge">Denúncia</span>
       <p>{{report.reason}}</p>
@@ -257,12 +274,17 @@
             ><time>{{post.createdAt | date:'dd/MM/yyyy · HH:mm'}}</time>
           </div>
         </div>
+        @if(view==='mine'){
+          <p class="badge">{{post.hidden ? 'Ocultada pela moderação' : moderationLabel(post.moderationStatus)}}</p>
+          @if(post.moderationStatus==='rejected'){<p role="note"><strong>Motivo da recusa:</strong> {{post.moderationReason}}</p>}
+        }
         <div class="card-actions">
+          @if(view!=='mine'||(post.moderationStatus==='approved'&&!post.hidden)){
           <app-like-button [kind]="'post'" [id]="post.id" subject="esta descoberta" />
           <button class="save-btn" (click)="save(post)" [attr.aria-pressed]="post.isSaved">
             {{post.isSaved?'◆ Salvo':'◇ Salvar'}}</button
           ><button (click)="report(post)">Denunciar</button
-          >@if(user()?.id===post.authorId){<button
+          >}@if(user()?.id===post.authorId){<button
             class="danger"
             (click)="remove(post)"
           >
@@ -282,7 +304,7 @@
       </div>
       }
     </div>
-    @if(view==='feed'&&total>pageSize){
+    @if((view==='feed'||view==='mine')&&total>pageSize){
     <nav class="pagination" aria-label="Paginação">
       <button class="secondary" [disabled]="page===1" (click)="move(-1)">
         ← Anterior</button
@@ -369,7 +391,7 @@
         >Compartilhe conteúdo permitido. O link será publicado; o áudio não será
         baixado ou analisado.</small
       ><button class="primary wide" [disabled]="busy()">
-        {{busy()?'Publicando…':'Publicar na comunidade'}}
+        {{busy()?'Enviando…':'Enviar para revisão'}}
       </button>
     </form>
   </section>

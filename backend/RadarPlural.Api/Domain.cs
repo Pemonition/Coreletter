@@ -23,6 +23,17 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options),
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<Member>().HasIndex(x => x.Email).IsUnique();
+        b.Entity<Post>(e =>
+        {
+            e.Property(x => x.ModerationStatus).HasMaxLength(16).HasDefaultValue(PublicationStatus.Pending);
+            e.Property(x => x.ModerationReason).HasMaxLength(1000);
+            e.HasIndex(x => new { x.ModerationStatus, x.CreatedAt });
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Posts_ModerationStatus", "\"ModerationStatus\" IN ('pending', 'approved', 'rejected')");
+                t.HasCheckConstraint("CK_Posts_RejectionReason", "\"ModerationStatus\" <> 'rejected' OR (\"ModerationReason\" IS NOT NULL AND length(trim(\"ModerationReason\")) BETWEEN 5 AND 1000)");
+            });
+        });
         b.Entity<MemberInterest>(e =>
         {
             e.HasKey(x => new { x.MemberId, x.Topic });
@@ -171,6 +182,10 @@ public sealed record StoryVideoSummary(Guid StoryId, string Status, string? Asse
 
 public class Post
 {
+    public string ModerationStatus { get; set; } = PublicationStatus.Pending;
+    public string? ModerationReason { get; set; }
+    public Guid? ReviewedBy { get; set; }
+    public DateTimeOffset? ReviewedAt { get; set; }
     public Guid Id
     {
         get;
