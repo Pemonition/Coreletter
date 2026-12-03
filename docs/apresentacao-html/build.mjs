@@ -1,0 +1,17 @@
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {dirname,join,resolve} from 'node:path';
+import {createRequire} from 'node:module';
+const root=dirname(fileURLToPath(import.meta.url));
+const content=createRequire(import.meta.url)('./content-core.cjs');
+const data=content.validate(JSON.parse(await readFile(join(root,'conteudo.json'),'utf8')));
+const template=await readFile(join(root,'template.html'),'utf8');
+const styles=await readFile(join(root,'presentation.css'),'utf8');
+const shared=await readFile(join(root,'content-core.cjs'),'utf8');
+const code=await readFile(join(root,'presentation.js'),'utf8');
+const brand=await readFile(join(root,'../../frontend/public/favicon.svg'),'utf8');
+const destination=process.argv[2] ? resolve(process.argv[2]) : join(root,'Coreletter-Apresentacao.html');
+await mkdir(dirname(destination),{recursive:true});
+const html=template.replace('/*__STYLES__*/',styles+'\n.brand-mark{padding:0;background:transparent}.brand-mark svg{display:block;width:100%;height:100%}').replace('/*__BRAND__*/',brand).replace('/*__DATA__*/',content.serialize(data)).replace('/*__CODE__*/',shared+'\n'+code);
+await writeFile(destination,html,'utf8');
+console.log(`${destination} · ${data.slides.length} telas · ${Buffer.byteLength(html)} bytes`);

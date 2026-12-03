@@ -1,0 +1,106 @@
+{
+  "title": "Coreletter",
+  "subtitle": "Notícias, fontes e comunidade no mesmo radar",
+  "team": "Equipe Squaders · Hugo · Davidy · Lindomar · Henrique",
+  "reference": "632ea32",
+  "date": "03 dezembro 2026",
+  "demoUrl": "https://coreletter.onrender.com",
+  "slides": [
+    {
+      "id": "abertura", "chapter": "Visão geral", "layout": "cover", "title": "Coreletter",
+      "lead": "Notícias, fontes e comunidade\nno mesmo radar.",
+      "points": ["Escolher interesses", "Consultar perspectivas", "Compartilhar descobertas"],
+      "speaker": "Hugo", "seconds": 30,
+      "notes": "Apresente o nome e a proposta em uma frase. O Coreletter reúne notícias de fontes permitidas e links compartilhados pela comunidade. O mapa ajuda a mostrar como essas duas entradas se encontram. A divisão de fala é uma sugestão para o ensaio, não uma atribuição de autoria. Confirme a duração com o professor; o percurso proposto soma dez minutos.",
+      "source": "README.md; docs/APRESENTACAO-ATUALIZADA-2026-12-02.md"
+    },
+    {
+      "id": "publico", "chapter": "Pessoas", "layout": "audience", "title": "Para quem e para quê",
+      "lead": "Acompanhar um assunto não deveria exigir perder o contexto entre tantas fontes.",
+      "points": ["Estudantes que procuram referências", "Profissionais que acompanham sua área", "Pessoas curiosas que compartilham descobertas"],
+      "speaker": "Hugo", "seconds": 45,
+      "notes": "O público inicial é uma hipótese de produto, não resultado de uma pesquisa de mercado. Começamos em tecnologia e IA e ampliamos o catálogo de interesses. Explique a dificuldade concreta: acompanhar o mesmo assunto em veículos diferentes, encontrar o original e guardar referências. Não prometa eliminar desinformação nem alegue usuários ou receita não verificados.",
+      "source": "README.md; docs/ARQUITETURA.md; backend/RadarPlural.Ingestion/topics.json"
+    },
+    {
+      "id": "percurso", "chapter": "Experiência", "layout": "journey", "title": "Um percurso orientado por interesses",
+      "lead": "A pessoa escolhe o que acompanhar e pode voltar às fontes.",
+      "points": ["Entrar e escolher interesses", "Explorar o radar pessoal", "Consultar fontes e comparação", "Guardar ou assistir ao vídeo pronto"],
+      "speaker": "Henrique", "seconds": 50,
+      "notes": "Demonstre com uma conta fictícia conferida antes da apresentação. Mostre Meus interesses, o guia inicial e uma história com duas fontes. Interesses ficam persistidos no perfil. Uma categoria existir não garante que haja notícia ou vídeo para ela naquele momento. Vídeo é um arquivo preparado em lote, não uma geração instantânea para cada usuário.",
+      "source": "GET/PUT /api/me/interests; GET /api/me/feed; GET /api/videos/{storyId}"
+    },
+    {
+      "id": "comunidade", "chapter": "Experiência", "layout": "community", "title": "Duas entradas, uma comunidade",
+      "lead": "O radar reúne notícias. As pessoas acrescentam suas descobertas.",
+      "points": ["Radar: RSS/Atom de fontes aprovadas", "Comunidade: links de notícias, podcasts e músicas", "Coleção: referências salvas de forma privada"],
+      "speaker": "Henrique", "seconds": 45,
+      "notes": "Diferencie notícia coletada e publicação de membro. Compartilhar um link armazena a URL e o texto informado; não baixa áudio nem inicia scraping irrestrito. Explique que uma nova publicação da comunidade fica pendente de aprovação. O fluxo de notícias RSS é separado da fila editorial da comunidade.",
+      "source": "backend/RadarPlural.Api/Program.cs; CommunityModeration.cs; README.md"
+    },
+    {
+      "id": "arquitetura", "chapter": "Funcionamento", "layout": "architecture", "title": "Uma aplicação, responsabilidades separadas",
+      "lead": "Monólito modular, com API e Worker em processos próprios.",
+      "points": ["Angular: interface e navegação", "API .NET: identidade, contratos e regras", "PostgreSQL: estado e transações", "Worker: coleta e preparação de mídia"],
+      "speaker": "Davidy", "seconds": 60,
+      "notes": "Percorra o diagrama: o navegador usa a API; a API consulta e grava o PostgreSQL; o Worker lê feeds permitidos e persiste resultados no mesmo banco. A leitura do feed não espera renderização de vídeo. Separar processos não significa que implantamos microsserviços. Não declare Kubernetes em produção sem evidência da instância. O motivo do desenho é manter simplicidade e transações de quota consistentes.",
+      "source": "backend/RadarPlural.slnx; Dockerfile; Dockerfile.worker; docs/decisoes/0006-monolito-modular.md"
+    },
+    {
+      "id": "worker", "chapter": "Funcionamento", "layout": "worker", "title": "O trabalho antes de a notícia aparecer",
+      "lead": "O Worker prepara o conteúdo fora da requisição de leitura.",
+      "points": ["Coletar RSS/Atom do catálogo permitido", "Fazer triagem e agrupar histórias", "Selecionar e preparar vídeos em lotes", "Persistir e servir o resultado pronto"],
+      "speaker": "Davidy", "seconds": 60,
+      "notes": "Destaque solicitado pelo professor, conforme relato textual do grupo. O agendamento do GitHub Actions é a cada três horas; não é garantia de atualização em tempo real. Fontes podem falhar. Há limites de lote, duração e tamanho; histórias com menos de duas fontes podem não receber vídeo. HyperFrames monta a composição e TTS local fornece voz sintética. Mostre um log já concluído, não espere o Worker ao vivo. Arquivos antigos podem expirar; a janela documentada é de 72 horas.",
+      "source": ".github/workflows/ingestao.yml; backend/RadarPlural.Worker; docs/PIPELINE.md; video/README.md"
+    },
+    {
+      "id": "moderacao", "chapter": "Confiança", "layout": "moderation", "title": "A comunidade tem revisão editorial",
+      "lead": "Enviar um link não significa publicá-lo imediatamente.",
+      "points": ["Submissão entra como pendente", "Administrador aprova ou rejeita com motivo", "Aprovadas aparecem; o autor acompanha o status", "Denúncia e ocultação tratam problemas posteriores"],
+      "speaker": "Henrique", "seconds": 60,
+      "notes": "Use conta administrativa fictícia, com papel conferido. Envie uma publicação, mostre que ela não está no feed público, aprove explicitamente e confira que aparece. Depois mostre denúncia/ocultação se houver tempo. Rejeição deixa retorno para o autor. Novas submissões de administradores também não devem contornar aprovação. Não apresente essa revisão como detector automático de malware ou de verdade. RSS não passa pela mesma fila da comunidade.",
+      "source": "CommunityModeration.cs; migração CommunityApproval; docs/MODERACAO-PREVIA.md"
+    },
+    {
+      "id": "comparacao", "chapter": "Confiança", "layout": "comparison", "title": "Comparar a cobertura, consultar a evidência",
+      "lead": "O resultado atual usa regras sobre manchetes e resumos — sem IA real.",
+      "points": ["Concordância: pontos que aparecem em mais de uma fonte", "Divergência: números diferentes sobre o mesmo tópico", "Referências: trechos e links para conferir no original"],
+      "speaker": "Lindomar", "seconds": 50,
+      "notes": "O exemplo visual é inteiramente fictício: uma fonte informa 100 participantes, outra 200. Mostre como o sistema sinaliza divergência e mantém os trechos consultáveis. Não resolve qual número está correto e concordância entre veículos não prova verdade. O ContractValidator remove vereditos indevidos e evidências que não estão no texto recebido. A análise está limitada aos metadados/resumos disponíveis.",
+      "source": "SimulatedAuditor.cs; Pipeline/Comparison/Contract.cs; docs/contratos/comparacao-v1.md"
+    },
+    {
+      "id": "planos", "chapter": "Viabilidade", "layout": "plans", "title": "Planos com limite e regra de custo",
+      "lead": "A quota é decidida no servidor. Os valores são hipóteses acadêmicas.",
+      "points": ["Grátis: 3 comparações novas por mês", "Plus: R$ 9,90 e 60 comparações novas por mês", "Plus: todos os temas e rascunhos de referências ABNT", "Sem contratação ou cobrança financeira real"],
+      "speaker": "Lindomar", "seconds": 60,
+      "notes": "Os números vêm de PlanCatalog na referência indicada. Custo hipotético máximo do Plus: 60 × R$ 0,08 + R$ 0,50 = R$ 5,30. Margem: (9,90 − 5,30) / 9,90 = 46,5%, acima do mínimo de 25%. Custos fixos de R$ 800 exigiriam 174 assinantes Plus sob essas hipóteses. Isso não é receita medida nem custo real do provedor. Reserva transacional impede ultrapassar a quota. Cache pronto não deve descontar nova execução. Referências ABNT são rascunhos revisáveis, dependem dos metadados e não substituem a conferência da fonte; não consumem a quota de comparação.",
+      "source": "backend/RadarPlural.Domain/Billing/Catalog.cs; Plans.cs; PgUsageLedger.cs; docs/RENTABILIDADE.md; docs/REFERENCIAS-ABNT.md"
+    },
+    {
+      "id": "qualidade", "chapter": "Confiança", "layout": "quality", "title": "Qualidade aparece no comportamento",
+      "lead": "Regras importantes precisam continuar corretas depois de cada mudança.",
+      "points": ["Outro usuário não altera o que não lhe pertence", "Quota e idempotência são verificadas no servidor", "Aprovação e ocultação controlam o feed público", "PRs, testes e CI registram a validação"],
+      "speaker": "Henrique", "seconds": 45,
+      "notes": "Abra um teste pequeno que o apresentador compreenda. Explique cenário, ação e resultado esperado, sem recitar o código inteiro. Diferencie teste unitário, PostgreSQL e navegador. Não reutilize uma contagem antiga de testes como se fosse atual. Hash de senha e autorização são controles concretos, não prova de ausência de risco. Cifragem, operação e backup dependem da configuração real. Cada integrante precisa conseguir explicar uma parte alheia.",
+      "source": "backend/RadarPlural.Tests; frontend/tests; .github/workflows/ci.yml; docs/SEGURANCA-EVIDENCIAS-E-REMEDIACAO-2026-12-03.md"
+    },
+    {
+      "id": "demonstracao", "chapter": "Demonstração", "layout": "demo", "title": "Uma história, do interesse à fonte",
+      "lead": "Percurso curto para a demonstração ao vivo.",
+      "points": ["Escolher interesse e abrir uma história preparada", "Conferir fontes e comparação simulada", "Assistir a um vídeo já testado", "Enviar, revisar e aprovar uma publicação"],
+      "speaker": "Hugo + equipe", "seconds": 45,
+      "notes": "A apresentação HTML funciona sem internet; o site online não. Abra a instância e o vídeo antes da fala e confira som, conta, papel e dados. Se o site falhar, continue pelos diagramas. Uma gravação só é plano B se já existir e tiver sido conferida; ela não está incluída neste arquivo. Distribua cliques para não perder tempo entre contas. O botão Abrir demonstração é um link externo opcional, não carrega nada automaticamente.",
+      "source": "docs/APRESENTACAO-ATUALIZADA-2026-12-02.md; README.md"
+    },
+    {
+      "id": "evolucao", "chapter": "Evolução", "layout": "closing", "title": "Uma entrega com limites claros",
+      "lead": "Organizar referências e tornar o processo explicável.",
+      "points": ["Entregue: interesses, comunidade com revisão, Worker, vídeos e referências Plus", "Simulado: comparação por regras e planos sem cobrança", "Próximos passos: medir uso e custos antes de IA real e pagamentos"],
+      "speaker": "Hugo", "seconds": 50,
+      "notes": "Feche retomando o problema inicial e os dois percursos: notícias e comunidade. A apresentação reflete código presente na referência informada, não comprova o deploy. Não prometer cobertura universal, vídeo instantâneo ou verdade certificada. Perguntas: por que monólito; quem decide autorização; o que acontece se o Worker falha; como a quota evita corrida; por que uma referência precisa de revisão. Convide a banca a escolher um ramo do mapa para aprofundar.",
+      "source": "README.md; docs/presentation-2026-12-03/deck.json; docs/decisoes/0006-monolito-modular.md"
+    }
+  ]
+}
