@@ -1,5 +1,12 @@
 # Estado da base automatizada
 
+## Player e favicon — 2026-12-03
+
+Branch `fix/player-favicon-20261203`: favicon SVG adaptativo via CSS interno, asset configurado no Angular e link HTML; controles próprios de reprodução, posição, volume, velocidade e tela cheia no modal. Mantida a correção de Henrique (#88), transcrição e devolução de foco. O script `scripts/Test-Player.mjs` precisa de build development (usa o debug Angular apenas como harness), Playwright e ffmpeg local; mídia fictícia é gerada nos artefatos ignorados.
+
+Validação: testes/build/browser ainda aguardam janela de memória da máquina nesta etapa; não há merge nem deploy desta branch. Não afirmar validação em Safari/Firefox sem executá-la.
+
+
 ## Temas com gradiente — 2026-12-01
 
 Sugestão do professor na apresentação de 01/12 ("diferencial visual: paleta de cores com gradiente", registrada no grupo por Davidy e Lindomar). O post de referência no X não pôde ser aberto pela rede da sessão de IA; as paletas são originais e podem ser ajustadas quando a equipe trouxer as cores do post.
