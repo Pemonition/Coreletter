@@ -83,6 +83,16 @@ public class ProfitabilityTests
 public class PlanCatalogTests
 {
     [Fact]
+    public void AccessiblePlusPriceKeepsItsQuotaAndMinimumMargin()
+    {
+        Assert.Equal(9.90m, PlanCatalog.Plus.MonthlyPrice);
+        Assert.Equal(60, PlanCatalog.Plus.MonthlyComparisons);
+        Assert.Equal(PlanCheck.Ok, Profitability.Check(PlanCatalog.Plus, PlanCatalog.Assumptions));
+        Assert.Equal(0.4646m, Math.Round(Profitability.Margin(PlanCatalog.Plus, PlanCatalog.Assumptions)!.Value, 4));
+        Assert.Equal(174, Profitability.BreakEvenSubscribers(PlanCatalog.Plus, PlanCatalog.Assumptions));
+    }
+
+    [Fact]
     public void EveryOfferedPlanRespectsTheProfitabilityRules() =>
         Assert.All(PlanCatalog.All, p => Assert.Equal(PlanCheck.Ok, Profitability.Check(p, PlanCatalog.Assumptions)));
 
