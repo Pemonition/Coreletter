@@ -16,7 +16,7 @@ Esse comando não foi executado nesta entrega. Ler o JSON do step/summary da exe
 
 - `psql -X` ignora startup files; consultas fixas do repositório usam transação explícita `READ ONLY`, timeout de comando de 10 s e de lock de 2 s, encerrando com `ROLLBACK`.
 - A URL nunca é passada como argumento de processo, impressa ou salva em arquivo. O subprocesso recebe a credencial existente somente no ambiente efêmero do runner. Não reutiliza `PGSERVICE`, `PGHOSTADDR`, `PSQLRC` ou opções arbitrárias da URL. Não há `set -x`, diagnóstico bruto ou artifact de dados.
-- O formato aceito é URI PostgreSQL com TLS (`require`, `verify-ca`, `verify-full`), mais `channel_binding` opcional. Formatos alternativos/opções desconhecidas/duplicadas e TLS fraco são rejeitados antes da conexão. Ausência de modo explícito usa `require` **para esta auditoria**, sem afirmar o comportamento do cliente Worker/API.
+- O formato aceito é URI PostgreSQL com TLS (`require`, `verify-ca`, `verify-full`), mais `channel_binding` opcional. Formatos alternativos/opções desconhecidas/duplicadas e TLS fraco são rejeitados antes da conexão. O auditor **sempre** força `PGSSLMODE=verify-full` e `PGSSLROOTCERT=system`, mesmo se a URI contiver `require`/`verify-ca` ou não declarar modo. Não herda `SSL_CERT_FILE`/`SSL_CERT_DIR`. Requer libpq 16+ com trust store do sistema; cliente/certificado incompatível falha sem downgrade. A URI original não é modificada no secret.
 - Só saem booleanos/contagens validados por esquema fechado, mais rótulos estáticos/data do relatório. Valores/nome de usuário, host, banco, tabelas individuais, XML de chaves, hash de senha, connection string e PII não são exportados. Stderr bruto é suprimido inclusive em falhas; diagnosticar privadamente, sem relaxar essa proteção.
 - A credencial continua sendo a existente; o modo read-only desta sessão não transforma seu papel em papel de menor privilégio. Encontrar excesso de privilégio não autoriza corrigi-lo automaticamente.
 
@@ -25,7 +25,8 @@ Esse comando não foi executado nesta entrega. Ler o JSON do step/summary da exe
 | Campo | Evidência e interpretação |
 |---|---|
 | `transaction_read_only` | Precisa ser true antes de consultar histórico/chaves. Caso contrário, encerra. |
-| `client_tls_mode` / `client_hostname_validation_configured` | Configuração usada pelo psql da auditoria. `verify-full` pede validação de certificado/hostname. Não é inspeção de TLS do processo API. |
+| `client_tls_mode` / `client_trust_roots` / `client_hostname_validation_configured` | Psql da auditoria força `verify-full` com raízes `system`: sem validar certificado/hostname, a conexão falha. Não é inspeção de TLS do processo API. |
+| `source_uri_sslmode` | Apenas o modo declarado no secret Worker, ou null se ausente. `require`/ausência não confirmam validação de hostname do cliente Worker e geram achado; não enfraquecem o psql desta auditoria. |
 | `backend_tls` | Observação de `pg_stat_ssl` para o backend da sessão. Pode ser null/false atrás de proxy; exige análise da arquitetura e não permite concluir, sozinho, que houve tráfego público sem TLS. |
 | `role` | Flags do papel corrente: superuser, criação de papel/banco, bypass RLS, replicação e login. Não é auditoria completa de todos os caminhos de `SET ROLE`, grants de funções ou serviços do provedor. |
 | `grants` | Contagens agregadas de tabelas públicas próprias/acessíveis para SELECT/INSERT/UPDATE/DELETE/TRUNCATE e capacidades CREATE de schema/banco. Não imprime nomes nem conteúdo. |
@@ -40,7 +41,7 @@ Para os itens que exigem acesso ao painel, cifragem de exportações e restaura�
 
 ## Validação realizada
 
-14 testes Python passaram: TLS/opções inválidas, ausência de credenciais nos argumentos, supressão de erros/timeouts, whitelist de saída, falta de confirmação readonly, checks indisponíveis, achados e fronteiras de workflow/SQL. O CI executa esses testes sem secrets.
+15 testes Python passaram: TLS/opções inválidas, conexão sempre com certificado/hostname verificados via raízes do sistema mesmo com URI mais fraca, ausência de credenciais nos argumentos, supressão de erros/timeouts, whitelist de saída, falta de confirmação readonly, checks indisponíveis, achados e fronteiras de workflow/SQL. O CI executa esses testes sem secrets.
 
 As três consultas foram executadas em PostgreSQL 17 **local isolado**, com tabelas e XML inteiramente fictícios. Verificados: JSON agregado/sem XML, detecção de tabelas/head, contagem de chave com/sem marcador e bloqueio de INSERT por transação readonly; 3 registros fictícios permaneceram inalterados. O servidor local foi parado após o ensaio. Esse teste usa helper separado `scripts/security-audit/check_sql.py` com host loopback e porta de ensaio fixa; não é caminho alternativo do runner de produção, que não aceita TLS desativado.
 

@@ -32,6 +32,7 @@ class ConnectionSafetyTests(unittest.TestCase):
         with patch.dict(audit.os.environ, {"PGHOSTADDR": "unexpected", "PGSERVICE": "unexpected", "PSQLRC": "unexpected"}):
             env = audit.connection_environment(URL)
         self.assertEqual(env["PGSSLMODE"], "verify-full")
+        self.assertEqual(env["PGSSLROOTCERT"], "system")
         self.assertIn("default_transaction_read_only=on", env["PGOPTIONS"])
         self.assertFalse(set(env) & {"PGHOSTADDR", "PGSERVICE", "PSQLRC"})
         result = subprocess.CompletedProcess([], 0, stdout='{"count": 1}', stderr="")
@@ -43,6 +44,16 @@ class ConnectionSafetyTests(unittest.TestCase):
         self.assertIn("-X", command)
         self.assertIn("--no-password", command)
         self.assertIn("--set=ON_ERROR_STOP=1", command)
+
+    def test_uri_cannot_weaken_auditor_hostname_or_system_ca_verification(self):
+        for value in [URL, URL.replace("verify-full", "require"), URL.replace("verify-full", "verify-ca"), URL.split("?")[0]]:
+            with self.subTest(value=value):
+                with patch.dict(audit.os.environ, {"PGSSLMODE": "disable", "PGSSLROOTCERT": "unexpected", "SSL_CERT_FILE": "unexpected", "SSL_CERT_DIR": "unexpected"}):
+                    env = audit.connection_environment(value)
+                self.assertEqual(env["PGSSLMODE"], "verify-full")
+                self.assertEqual(env["PGSSLROOTCERT"], "system")
+                self.assertNotIn("SSL_CERT_FILE", env)
+                self.assertNotIn("SSL_CERT_DIR", env)
 
     def test_rejects_plaintext_weak_tls_and_uri_option_bypasses(self):
         for value in ["", "Host=example.invalid;Password=secret", URL + "&options=-c%20default_transaction_read_only%3Doff", URL.replace("verify-full", "disable"), URL.replace("verify-full", "prefer"), URL + "&sslmode=disable", URL + "&hostaddr=127.0.0.1"]:

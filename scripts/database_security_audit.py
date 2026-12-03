@@ -47,7 +47,7 @@ def connection_environment(url):
     # Do not inherit PGHOSTADDR/PGSERVICE/PSQLRC or URI options that could override safety settings.
     env = {key: os.environ[key] for key in ("PATH", "HOME", "SYSTEMROOT", "TEMP", "TMP") if key in os.environ}
     env.update(PGHOST=values[0], PGPORT=str(port), PGUSER=values[1], PGPASSWORD=values[2],
-               PGDATABASE=values[3], PGSSLMODE=mode, PGCHANNELBINDING=channel,
+               PGDATABASE=values[3], PGSSLMODE="verify-full", PGSSLROOTCERT="system", PGCHANNELBINDING=channel,
                PGCONNECT_TIMEOUT="15", PGAPPNAME="coreletter-security-audit",
                PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=10000 -c lock_timeout=2000")
     return env
@@ -103,6 +103,7 @@ def validate(value, shape):
 
 def collect(url, psql):
     env = connection_environment(url)
+    source_mode = parse_qs(urlsplit(url).query).get("sslmode", [None])[0]
     head = expected_migration_head()
     metadata = validate(query(psql, "metadata", env, head), METADATA_SHAPE)
     if not metadata["transaction_read_only"]:
@@ -120,8 +121,8 @@ def collect(url, psql):
         except AuditFailure:
             unavailable.append("keyring")
     concerns = []
-    if env["PGSSLMODE"] != "verify-full":
-        concerns.append("client_hostname_validation_not_configured")
+    if source_mode != "verify-full":
+        concerns.append("source_uri_hostname_validation_not_configured")
     if metadata["backend_tls"] is not True:
         concerns.append("backend_tls_not_confirmed")
     if any(metadata["role"][flag] for flag in ("superuser", "create_role", "create_database", "bypass_rls", "replication")):
@@ -136,7 +137,9 @@ def collect(url, psql):
         "scope": "existing_worker_credential_only",
         "observed_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "client_tls_mode": env["PGSSLMODE"],
+        "client_trust_roots": "system",
         "client_hostname_validation_configured": env["PGSSLMODE"] == "verify-full",
+        "source_uri_sslmode": source_mode,
         "metadata": metadata, "migrations": migrations, "keyring": keys,
         "unavailable_checks": unavailable,
         "requires_review": concerns,
