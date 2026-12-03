@@ -1,5 +1,9 @@
 # Estado da base automatizada
 
+## Referências ABNT Plus — 2026-12-03
+
+Issue #80, branch `feat/plus-abnt-references-20261203`: endpoint protegido pelo plano Plus atual no banco, referências por fonte com data de acesso confirmada pelo leitor, cópia com feedback/fallback manual e CTA para Free. Metadados RSS incompletos são rascunhos explícitos; não fabrica autor/data e não faz scraping. Contrato em `backend/API.md`, fontes/limites/testes em [REFERENCIAS-ABNT.md](REFERENCIAS-ABNT.md). 304 testes .NET com PG17 descartável, 21 Node e builds Angular dev/prod passaram na base `cb9e3ef`. Sem migração, cobrança ou mudança real de plano. Complemento operacional da #82 em [OPERACAO-NEON-SEGURANCA.md](OPERACAO-NEON-SEGURANCA.md), procedimento documentado sem execução real.
+
 
 ## Player e favicon — 2026-12-03
 
@@ -16,7 +20,6 @@ Branch `docs/tcc-final-presentation-20261203`: apresentação editável de dez s
 ## Auditoria de contas — 2026-12-03
 
 Issue #82, branch `fix/account-security-audit-20261203`: custo explícito Identity V3/PBKDF2 de 210.000 iterações, atualização de hash legado em login válido e ticket com prazo absoluto de oito horas. Critérios e auditoria em [SEGURANCA-2026-12-03.md](SEGURANCA-2026-12-03.md). Sem alteração de configuração/contas/banco real. Cifragem em repouso, TLS efetivo, grants e restauração de backup continuam pendentes de verificação operacional. Moderação/revogação de papel é incremento separado #79. Resultado final dos testes consta na PR.
-
 
 ## Temas com gradiente — 2026-12-01
 
