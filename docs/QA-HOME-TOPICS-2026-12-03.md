@@ -25,3 +25,12 @@ regressão de navegador na CI. PostCSS atualizado de 8.5.6 para 8.5.34 após
 `npm audit` apontar avisos de leitura indevida de sourcemaps e XSS; não foi usado
 `audit fix --force`. Aviso primário: https://github.com/postcss/postcss/security/advisories/GHSA-r28c-9q8g-f849.
 Não há evidência de exploração na aplicação. A atualização é preventiva no tooling.
+
+
+CI usa Chrome já instalado na imagem oficial Ubuntu do GitHub, evitando apt/download
+adicional de navegador (uma execução inicial ficou presa nesse download apesar de
+outra execução idêntica passar). O teste continua usando navegador real e falha se
+Chrome não estiver disponível; não há skip silencioso. Catálogo oficial da imagem:
+https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md.
+Edge local: guia/filtros/retry, revisão, ABNT e cards de planos passaram sobre build
+produção. `npm audit` final: zero vulnerabilidades conhecidas. Build produção passou.

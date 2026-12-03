@@ -85,13 +85,14 @@ jobs:
       - run: npm ci
       - run: node --experimental-strip-types --test tests/*.test.mjs
       - run: npm run build
-      - name: Install browser for home filter and first-use regression
-        run: npx playwright install --with-deps chromium
+      - name: Verify preinstalled Chrome for browser regressions
+        run: google-chrome --version
       - name: Verify home topics, first-use guide and private review UI
+        timeout-minutes: 5
         working-directory: .
         env:
           PLAYWRIGHT_MODULE_PATH: ${{ github.workspace }}/frontend/node_modules/playwright/index.mjs
-          APPEARANCE_BROWSER_CHANNEL: chromium
+          APPEARANCE_BROWSER_CHANNEL: chrome
         run: |
           node scripts/Test-QuickStart.mjs
           node scripts/Test-Moderation.mjs
