@@ -92,6 +92,13 @@ public sealed class StoryVideoBatch(NpgsqlDataSource db, string repositoryRoot)
                     ], videoRoot, ct);
 
                     var content = await File.ReadAllBytesAsync(outputPath, ct);
+                    if (content.Length > MaxVideoBytes)
+                    {
+                        var boundedPath = Path.Combine(temporary, "story-bounded.mp4");
+                        await RunProcessAsync("node", [Path.Combine(videoRoot, "gerador", "size-budget.mjs"),
+                            "--input", outputPath, "--output", boundedPath, "--duration", narrationDurationArg], repositoryRoot, ct);
+                        content = await File.ReadAllBytesAsync(boundedPath, ct);
+                    }
                     if (content.Length == 0 || content.Length > MaxVideoBytes)
                         throw new InvalidOperationException($"O MP4 ficou fora do limite de {MaxVideoBytes} bytes.");
                     var videoDuration = Math.Max(10, (int)Math.Ceiling(narrationDuration));
