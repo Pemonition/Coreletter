@@ -33,3 +33,6 @@ Tela custo-1000 adicionada em 03/12/2026: orçamento de infraestrutura aproximad
 
 ## QR para a banca e o público
 Abertura e demonstração incluem QR incorporado para https://coreletter.onrender.com e endereço clicável. O QR foi decodificado por jsQR e corresponde ao destino. Não depende de serviço de QR externo. Se o link de demonstração for alterado no editor, o QR antigo é ocultado para evitar direcionamento incorreto; a equipe deve regenerar demo-qr.json e reconstruir o HTML para um novo destino.
+
+## Guias individuais
+Execute node docs/apresentacao-html/build-guides.mjs para gerar guias/hugo.html, henrique.html, davidy.html, lindomar.html e guias.html. Cada guia tem falas, links de telas, transições, lembretes, perguntas, cronômetro manual, fonte ajustável, download HTML e impressão. Não sincroniza com o projetor; use outra tela. A divisão é sugestão de fala, não autoria. Os links de navegação são absolutos para funcionar também no HTML baixado; navegação entre páginas exige internet.
