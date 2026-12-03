@@ -50,7 +50,8 @@ try {
       const free = cards.nth(0), plus = cards.nth(1);
       assert.match(await plus.innerText(), /R\$\s*9,90/);
       assert.equal(await plus.getByText('Tudo o que está incluso no Free +', { exact: true }).count(), 1);
-      assert.equal(await plus.locator('li').count(), 2);
+      assert.equal(await plus.locator('li').count(), 3);
+      await plus.getByText('Gerador de referências ABNT com cópia e avisos para revisão', {exact:true}).waitFor();
       assert.match(await plus.innerText(), /60 comparações novas/);
       assert.match(await plans.innerText(), /sem cobrança ou contratação/);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${identity}/${width}: overflow`);

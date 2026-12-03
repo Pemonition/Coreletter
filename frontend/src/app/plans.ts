@@ -21,6 +21,7 @@ import { Api, Auth, PlanDto } from './core';
             <ul class="mt-2 space-y-2">
               <li>Limite ampliado para {{ p.monthlyComparisons }} comparações novas por mês</li>
               <li>Todos os temas visuais, incluindo os gradientes</li>
+              <li>Gerador de referências ABNT com cópia e avisos para revisão</li>
             </ul>
           } @else {
             <ul class="space-y-2">
