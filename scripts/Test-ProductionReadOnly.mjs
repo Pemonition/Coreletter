@@ -1,0 +1,34 @@
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+const {chromium}=await import(pathToFileURL(resolve(process.env.PLAYWRIGHT_MODULE_PATH||'frontend/node_modules/playwright/index.mjs')).href);
+const base=new URL(process.env.CORELETTER_URL||'https://coreletter.onrender.com');
+assert.ok(['http:','https:'].includes(base.protocol)&&!base.username&&!base.password,'Use an HTTP(S) app URL without credentials');
+const browser=await chromium.launch({headless:true,channel:process.env.APPEARANCE_BROWSER_CHANNEL||'msedge'});
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:800}});
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.goto(base.href,{waitUntil:'domcontentloaded',timeout:90000});
+ const guide=page.getByRole('dialog',{name:'Seu radar começa aqui',exact:true});
+ await guide.waitFor();await guide.getByRole('button',{name:'Agora não',exact:true}).click();
+ const sports=page.getByRole('button',{name:'Esportes',exact:true});await sports.waitFor();
+ const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/news'&&new URL(r.url()).searchParams.get('topic')==='esportes');
+ await sports.click();const filtered=await response;assert.equal(filtered.status(),200);
+ assert.equal(await sports.getAttribute('aria-pressed'),'true');
+ assert.ok((await filtered.json()).items.every(item=>item.topic==='esportes'));
+ const get=path=>page.request.get(new URL(path,base).href);
+ const topics=await get('/api/topics');assert.equal(topics.status(),200);
+ assert.ok((await topics.json()).items.some(topic=>topic.id==='esportes'));
+ const plans=await get('/api/plans');assert.equal(plans.status(),200);
+ assert.equal((await plans.json()).plans.find(plan=>plan.id==='plus').monthlyPrice,9.90);
+ await page.getByRole('link',{name:'Planos',exact:true}).click();
+ await page.getByText('Tudo o que está incluso no Free +',{exact:true}).waitFor();
+ await page.getByText('Gerador de referências ABNT com cópia e avisos para revisão',{exact:true}).waitFor();
+ const posts=await get('/api/posts?pageSize=50');assert.equal(posts.status(),200);
+ assert.ok((await posts.json()).items.every(post=>post.moderationStatus==='approved'));
+ for(const path of ['/api/posts/mine','/api/moderation/submissions','/api/admin/stats','/api/news/11111111-1111-1111-1111-111111111111/reference?accessedOn=2026-12-03'])assert.equal((await get(path)).status(),401);
+ const favicon=await get('/favicon.svg');assert.equal(favicon.status(),200);assert.match(await favicon.text(),/prefers-color-scheme/);
+ const ready=await get('/api/health/ready');assert.equal(ready.status(),200);
+ assert.deepEqual(errors,[]);
+ console.log('PASS: live first-use guide, sports filter/request, Plus R$9.90 + ABNT benefit, approved-only community, anonymous authorization, SVG favicon and database readiness. No authenticated mutations performed.');
+}finally{await browser.close();}
