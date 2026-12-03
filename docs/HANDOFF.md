@@ -1,5 +1,9 @@
 # Estado da base automatizada
 
+## Apresentação offline e sincronização de fatos — 2026-12-03
+
+Branch `docs/presentation-release-sync-20261203`: complemento autônomo `docs/presentation-2026-12-03/coreletter-presentation.html`, dez slides PT e notas, sem CDN/rede/instalação. Navegação por teclado/botões, impressão com notas e preferência de movimento reduzido. Fonte `deck.json` atualizada para `91238da`, incluindo aprovação administrativa antes de publicação. Edge headless aprovou navegação, notas, foco, impressão, 1280/390px, ausência de overflow e zero pedidos externos/erros. Capturas de abertura/fechamento inspecionadas. Spaces permanece fotografia anterior até sincronização explícita da entrega final; não presume deploy, aprovação em projetor ou gravação de demo.
+
 ## Player e favicon — 2026-12-03
 
 Branch `fix/player-favicon-20261203`: favicon SVG adaptativo via CSS interno, asset configurado no Angular e link HTML; controles próprios de reprodução, posição, volume, velocidade e tela cheia no modal. Mantida a correção de Henrique (#88), transcrição e devolução de foco. O script `scripts/Test-Player.mjs` precisa de build development (usa o debug Angular apenas como harness), Playwright e ffmpeg local; mídia fictícia é gerada nos artefatos ignorados.
