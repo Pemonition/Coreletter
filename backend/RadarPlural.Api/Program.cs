@@ -44,7 +44,9 @@ foreach (var plan in RadarPlural.Domain.Billing.PlanCatalog.All)
 }
 
 // Chaves que protegem o cookie ficam no banco: reinício ou novo deploy do container não derruba as sessões.
-builder.Services.AddDataProtection().PersistKeysToDbContext<AppDb>().SetApplicationName("coreletter");
+using var keyCertificates = DataProtectionCertificates.Load(builder.Configuration);
+var dataProtection = builder.Services.AddDataProtection().PersistKeysToDbContext<AppDb>().SetApplicationName("coreletter");
+keyCertificates.Configure(dataProtection);
 
 builder.Services.Configure<PasswordHasherOptions>(AuthenticationSecurity.ConfigurePasswordHasher);
 builder.Services.AddSingleton<IPasswordHasher<Member>, PasswordHasher<Member>>();
@@ -87,6 +89,10 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+if (keyCertificates.Enabled)
+    app.Logger.LogInformation("Certificate protection is configured for newly persisted Data Protection keys; existing key-ring entries are not rewritten.");
+else
+    app.Logger.LogWarning("Data Protection key-ring XML has no certificate encryption configured. Database persistence alone does not protect key material at rest. See docs/CHAVES-DATA-PROTECTION.md.");
 
 // Reject browser cross-origin mutations, including requests made with same-site cookies.
 app.Use(async (context, next) =>
