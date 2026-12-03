@@ -1,0 +1,24 @@
+name: Auditar banco (somente leitura)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: database-security-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify safe audit runner without production credentials
+        run: python3 -m unittest discover -s scripts/security-audit/tests -v
+      - name: Read-only aggregate audit using existing Worker credential
+        env:
+          INGESTAO_DATABASE_URL: ${{ secrets.INGESTAO_DATABASE_URL }}
+        run: python3 scripts/database_security_audit.py
