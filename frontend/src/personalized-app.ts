@@ -26,6 +26,9 @@ interface Post {
   authorName: string;
   createdAt: string;
   isSaved: boolean;
+  moderationStatus?: string;
+  moderationReason?: string | null;
+  hidden?: boolean;
 }
 // Histórias: a mesma notícia em veículos diferentes (GET /api/stories). Comparação: contrato v1 (docs/contratos).
 interface StorySource {
@@ -106,6 +109,9 @@ export class PersonalizedApp {
   private request = 0;
   posts = signal<Post[]>([]);
   reports = signal<Report[]>([]);
+  submissions = signal<Post[]>([]);
+  reviewReasons: Record<string, string> = {};
+  reviewing = signal("");
   stories = signal<Story[]>([]);
   topicOptions = signal<TopicOption[]>([]);
   selectedTopics: string[] = [];
@@ -141,7 +147,7 @@ export class PersonalizedApp {
     effect(() => {
       const user = this.user();
       untracked(() => {
-        if (!user && ["personalized", "interests", "moderation", "saved"].includes(this.view)) {
+        if (!user && ["personalized", "interests", "moderation", "saved", "mine"].includes(this.view)) {
           this.view = "stories";
           this.page = 1;
           this.personalizedFeed.set(null);
@@ -254,8 +260,11 @@ export class PersonalizedApp {
       return;
     }
     if (view === "moderation") {
-      const reports = await this.api<Report[]>("/moderation/reports");
-      if (id === this.request) this.reports.set(reports);
+      const [reports, submissions] = await Promise.all([
+        this.api<Report[]>("/moderation/reports"),
+        this.api<{ items: Post[] }>("/moderation/submissions"),
+      ]);
+      if (id === this.request) { this.reports.set(reports); this.submissions.set(submissions.items); }
       return;
     }
     if (view === "interests") {
@@ -274,6 +283,7 @@ export class PersonalizedApp {
     const path =
       view === "saved"
         ? "/posts/saved"
+        : view === "mine" ? "/posts/mine?" + new URLSearchParams({page: String(this.page), pageSize: String(this.pageSize)})
         : "/posts?" +
           new URLSearchParams({
             page: String(this.page),
@@ -421,8 +431,8 @@ export class PersonalizedApp {
         type: "article",
         comment: "",
       };
-      this.notice.set("Sua descoberta foi publicada na comunidade.");
-      this.select("feed");
+      this.notice.set("Recebemos sua descoberta. Ela ficará visível na comunidade após aprovação da moderação.");
+      this.select("mine");
     } catch (e) {
       this.fail(e);
     } finally {
@@ -490,6 +500,23 @@ export class PersonalizedApp {
     } catch (e) {
       this.fail(e);
     }
+  }
+  moderationLabel(status?: string) {
+    return status === "approved" ? "Aprovada" : status === "rejected" ? "Recusada" : "Pendente de revisão";
+  }
+  async decide(post: Post, decision: "approved" | "rejected") {
+    const reason = this.reviewReasons[post.id]?.trim() ?? "";
+    if (decision === "rejected" && (reason.length < 5 || reason.length > 1000)) {
+      this.error.set("Informe o motivo da recusa com 5 a 1000 caracteres."); return;
+    }
+    this.reviewing.set(post.id); this.error.set("");
+    try {
+      await this.api(`/moderation/submissions/${post.id}/decision`, { method: "PUT", body: JSON.stringify({decision, reason}) });
+      delete this.reviewReasons[post.id];
+      this.notice.set(decision === "approved" ? "Publicação aprovada e liberada na comunidade." : "Publicação recusada; o autor pode consultar a justificativa.");
+      await this.load();
+    } catch (e) { this.fail(e); }
+    finally { this.reviewing.set(""); }
   }
   label(type: string) {
     return (

@@ -1,4 +1,4 @@
-﻿# Popula contas fictícias, publicações e 1 denúncia via API (nunca por INSERT SQL).
+# Popula contas fictícias, publicações e 1 denúncia via API (nunca por INSERT SQL).
 # Uso (Linux e Windows com pwsh):
 #   $env:DEMO_PASSWORD = '<senha-ficticia-com-10-ou-mais-caracteres>'
 #   pwsh -File scripts/Seed-Demo-Contas.ps1
@@ -101,9 +101,12 @@ foreach ($acc in $accounts) {
 }
 
 # 3. Cria 3 publicações fictícias (notícia, podcast e música), evitando duplicar em reexecuções.
-$existingResponse = Request GET '/posts?page=1&pageSize=50' $readerSession
-Expect $existingResponse 200 'Consultar publicações existentes'
-$existingPosts = @((Json $existingResponse).items)
+$existingPosts = @()
+foreach ($demoSession in @($readerSession, $moderatorSession, $adminSession)) {
+    $existingResponse = Request GET '/posts/mine?page=1&pageSize=50' $demoSession
+    Expect $existingResponse 200 'Consultar submissoes do autor (inclui pendentes)'
+    $existingPosts += @((Json $existingResponse).items)
+}
 
 $demoPosts = @(
     @{
@@ -155,6 +158,17 @@ foreach ($item in $demoPosts) {
     Expect $res 201 "Criar publicação fictícia ($($item.Label))"
     $createdPosts += (Json $res)
     $createdFlags += $true
+}
+
+# A demonstracao respeita a mesma aprovacao explicita do produto.
+$adminUser = Json (Request GET '/auth/me' $adminSession)
+if ($adminUser.isAdmin -ne $true) {
+    Write-Host 'Submissoes criadas como pendentes. Promova a conta administrativa via BootstrapAdminEmail, reinicie a API e execute novamente para revisar os exemplos.'
+    return
+}
+foreach ($demoPost in $createdPosts) {
+    if ($demoPost.moderationStatus -eq 'approved') { continue }
+    Expect (Request PUT "/moderation/submissions/$($demoPost.id)/decision" $adminSession @{decision='approved'}) 204 'Administrador aprova exemplo ficticio'
 }
 
 # 4. Salva 1 publicação para demonstrar a aba "Itens salvos" e envia 1 denúncia para a fila de moderação.

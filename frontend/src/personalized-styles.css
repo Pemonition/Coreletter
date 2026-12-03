@@ -876,3 +876,9 @@ h1, h2, .post-title, .empty h3, .interest-intro h3, .video-story h3 { color: var
 .card-actions app-like-button { margin: -4px 0 -4px -8px; }
 .video-story .card-meta app-like-button { margin-left: auto; }
 .story .card-meta app-like-button { margin-left: 0; }
+
+/* A fila de revisao mantem texto/acoes legiveis em todos os temas. */
+.report label{display:block;font-weight:600;margin-top:1rem}
+.report textarea{display:block;width:100%;min-height:5rem;margin:.5rem 0;box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:.5rem;padding:.75rem;font:inherit}
+.report h3,.report p,.report a{overflow-wrap:anywhere}
+.report .card-actions{flex-wrap:wrap}
