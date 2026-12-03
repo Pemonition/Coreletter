@@ -15,6 +15,25 @@ using RadarPlural.Api;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+var rotateSessionKeys = args.Contains("--rotate-session-keys");
+var acknowledgeSessionLogout = args.Contains("--acknowledge-session-logout");
+if ((rotateSessionKeys && (!acknowledgeSessionLogout || args.Contains("--migrate-only"))) ||
+    (acknowledgeSessionLogout && !rotateSessionKeys))
+{
+    Console.Error.WriteLine("Use --rotate-session-keys with --acknowledge-session-logout, separately from --migrate-only. No operation was performed.");
+    Environment.ExitCode = 2;
+    return;
+}
+using var keyCertificates = DataProtectionCertificates.Load(builder.Configuration);
+if (rotateSessionKeys && !keyCertificates.Enabled)
+{
+    Console.Error.WriteLine(SessionKeyRotation.GuardMessage);
+    Environment.ExitCode = 2;
+    return;
+}
+if (rotateSessionKeys)
+    builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection", LogLevel.None);
+
 
 // Plataformas de hospedagem informam a porta em PORT; localmente a API continua em localhost:5080.
 var port = Environment.GetEnvironmentVariable("PORT");
@@ -44,7 +63,6 @@ foreach (var plan in RadarPlural.Domain.Billing.PlanCatalog.All)
 }
 
 // Chaves que protegem o cookie ficam no banco: reinício ou novo deploy do container não derruba as sessões.
-using var keyCertificates = DataProtectionCertificates.Load(builder.Configuration);
 var dataProtection = builder.Services.AddDataProtection().PersistKeysToDbContext<AppDb>().SetApplicationName("coreletter");
 keyCertificates.Configure(dataProtection);
 
@@ -89,6 +107,27 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+// Operator-only path: exits before migrations, bootstrap, HTTP mappings and hosted application startup.
+if (rotateSessionKeys)
+{
+    try
+    {
+        var manager = app.Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.KeyManagement.IKeyManager>();
+        var repository = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>>().Value.XmlRepository
+            ?? throw new InvalidOperationException();
+        var result = SessionKeyRotation.Execute(manager, repository, acknowledgeSessionLogout, keyCertificates.Enabled);
+        app.Logger.LogInformation("Session-key rotation completed: {Created} protected key(s) created; {Revoked} previous key(s) revoked. Restart every application replica before validating logout.", result.ProtectedKeysCreated, result.PreviousKeysRevoked);
+        Environment.ExitCode = 0;
+    }
+    catch
+    {
+        app.Logger.LogError(SessionKeyRotation.FailureMessage);
+        Environment.ExitCode = 1;
+    }
+    await app.DisposeAsync();
+    return;
+}
+
 if (keyCertificates.Enabled)
     app.Logger.LogInformation("Certificate protection is configured for newly persisted Data Protection keys; existing key-ring entries are not rewritten.");
 else
