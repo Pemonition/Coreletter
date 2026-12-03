@@ -8,6 +8,7 @@ const root=resolve('frontend/dist/radarplural/browser');
 const output=resolve(process.env.QUICK_START_QA_OUTPUT||'artifacts/quick-start-qa');
 await mkdir(output,{recursive:true});
 let signedIn=false;
+let topicsUnavailable=false;
 const server=createServer(async(req,res)=>{
  try {
   const url=new URL(req.url,'http://localhost');
@@ -18,7 +19,7 @@ const server=createServer(async(req,res)=>{
     return res.end(JSON.stringify({id:'qa',displayName:'Pessoa fictícia',email:'qa@example.invalid',isAdmin:false}));
    }
    if(url.pathname==='/api/me/usage')return res.end(JSON.stringify({planId:'free',planName:'Grátis',used:0,quota:3}));
-   if(url.pathname==='/api/topics')return res.end(JSON.stringify({items:[{id:'esportes',label:'Esportes'},{id:'ia',label:'Inteligência artificial'}]}));
+   if(url.pathname==='/api/topics'){if(topicsUnavailable){res.statusCode=503;return res.end('{}');}return res.end(JSON.stringify({items:[{id:'esportes',label:'Esportes'},{id:'ia',label:'Inteligência artificial'}]}));}
    if(url.pathname==='/api/me/interests')return res.end(JSON.stringify({topics:[]}));
    return res.end(JSON.stringify({items:[],total:0}));
   }
@@ -114,4 +115,14 @@ try{
  assert.deepEqual(errors,[]);
  await restricted.close();
  console.log('PASS: unavailable guide preference does not prevent dismissing/using app or repeat offer within session; no browser exceptions');
+ topicsUnavailable=true;
+ const retry=await newPage();await retry.addInitScript(()=>localStorage.setItem('cl_quick_start_v1','seen'));
+ await retry.goto(base);
+ await retry.getByText('Não foi possível carregar os filtros.',{exact:false}).waitFor();
+ await retry.getByRole('heading',{name:'Linha do tempo',exact:true}).waitFor();
+ topicsUnavailable=false;await retry.getByRole('button',{name:'Tentar novamente',exact:true}).click();
+ await retry.getByRole('button',{name:'Esportes',exact:true}).waitFor();
+ assert.equal(await retry.getByText('Não foi possível carregar os filtros.',{exact:false}).count(),0);
+ await retry.close();assert.deepEqual(errors,[]);
+ console.log('PASS: unavailable catalog preserves the general feed and retry restores topic filters');
 }finally{await browser.close();await new Promise(done=>server.close(done));}

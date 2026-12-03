@@ -15,7 +15,7 @@ import { AbntReference } from './abnt-reference';
     <button (click)="pick('')" [attr.aria-pressed]="topic() === ''" [class]="chip(topic() === '')">Todos os temas</button>
     @for (t of topics(); track t[0]) { <button (click)="pick(t[0])" [attr.aria-pressed]="topic() === t[0]" [class]="chip(topic() === t[0])">{{ t[1] }}</button> }
   </div>
-  @if (topicError()) { <p class="mt-2 text-sm text-muted" role="status">Não foi possível carregar os filtros. O feed geral continua disponível.</p> }
+  @if (topicError()) { <p class="mt-2 text-sm text-muted" role="status">Não foi possível carregar os filtros. O feed geral continua disponível. <button class="underline min-h-11 px-2" (click)="loadTopics()">Tentar novamente</button></p> }
   @if (err()) { <p class="mt-8 p-4 rounded-card border border-diff text-diff" role="alert">{{ err() }}</p> }
   <div class="mt-4 min-h-6 text-sm text-muted" role="status" aria-live="polite">@if (loading()) { Buscando notícias no catálogo… }</div>
   @if (stories().length || news().length || !loading()) {
@@ -83,7 +83,14 @@ export class Feed implements OnInit {
   });
   hasMoreTimeline = computed(() => this.news().length > this.timelineLimit);
   chip = (on: boolean) => 'shrink-0 min-h-10 px-4 rounded-ctl border ' + (on ? 'bg-accent text-paper border-accent' : 'border-line');
-  ngOnInit() { this.load(); }
+  ngOnInit() { void this.load(); void this.loadTopics(); }
+  async loadTopics() {
+    this.topicError.set(false);
+    try {
+      const catalog = await this.api.topics();
+      this.topics.set(catalog.items.map(item => [item.id, item.label]));
+    } catch { this.topicError.set(true); }
+  }
   pick(t: string) { this.topic.set(t); this.expandedTimeline.set(false); this.load(); }
   toggleTimeline() { this.expandedTimeline.update(expanded => !expanded); }
   private request = 0;
