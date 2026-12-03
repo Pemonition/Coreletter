@@ -1,6 +1,6 @@
 # Coreletter — proposta atualizada para a apresentação
 
-Referência de código: main após PR #74. Material de ensaio, não comprovação de deploy. Duração proposta de 10 minutos, ajustável ao tempo que o professor confirmar. Divisão de fala não equivale à autoria de implementação.
+Referência de código: main após PRs #75/#76/#77; guia de primeiro acesso e recuperação de filtros em branch separada. Material de ensaio, não comprovação de deploy. Duração proposta de 10 minutos, ajustável ao tempo que o professor confirmar. Divisão de fala não equivale à autoria de implementação.
 
 ## Mensagem para encaminhar à equipe
 
@@ -12,6 +12,15 @@ Pessoal, vamos apresentar uma história coerente: problema, percurso da pessoa u
 
 Não afirmar que o produto determina a verdade, detecta toda parcialidade ou usa IA real na comparação atual. O leitor tem acesso às referências e aos limites do resultado.
 
+## Ajuste após o feedback relatado em 02/12
+
+O grupo relata que a apresentação será em 03/12 e que o professor pediu destaque para **moderação** e **Worker**. Confirmar data/duração com a equipe. Priorizar estabilidade, ensaio e demonstração desses dois fluxos antes de prometer as novas issues #78–#83.
+
+- **Worker (Davidy):** mostrar catálogo RSS permitido, agendamento e as etapas coleta/triagem/agrupamento/vídeo. A leitura do feed não dispara um render por pessoa. Ter log ou captura de execução anterior para explicar sem esperar o processo ao vivo.
+- **Moderação (Henrique):** mostrar denúncia e ocultação por administrador, somente com dados fictícios e papel conferido. Aprovação de toda publicação antes de aparecer é proposta na issue #79, não confundir com o fluxo existente.
+- **Segurança:** explicar controles comprovados por código/testes (hash de senha, autorização no servidor e isolamento), sem afirmar que não há riscos ou que ocorreu auditoria completa. O comentário do professor originou a issue #82 e precisa de exemplos concretos antes de declarar a correção.
+- As imagens/áudios omitidos no ZIP não fornecem evidência adicional; não inventar o que o professor teria dito neles.
+
 ## Sequência e falas propostas
 
 | Tempo | Quem | Slide/ação e fala de apoio |
@@ -20,7 +29,7 @@ Não afirmar que o produto determina a verdade, detecta toda parcialidade ou usa
 | 1:00–3:00 | Henrique | **Percurso do usuário.** Mostrar cadastro/login, interesses, feed, abertura de fontes e vídeo. “Escolho o que acompanhar. O sistema filtra o catálogo disponível. Posso consultar as fontes e assistir ao vídeo de uma história quando ele já foi preparado.” |
 | 3:00–5:00 | Davidy | **Interface e arquitetura.** Mostrar temas, modo escuro e painel Aparência por teclado. Explicar Angular, API C#, PostgreSQL e Worker. “Mantivemos um monólito modular. A API aplica autenticação e regras. O Worker faz a coleta e prepara mídia fora da requisição de leitura.” |
 | 5:00–7:00 | Lindomar | **Comparação, planos e qualidade.** Abrir uma comparação simulada e explicar uma quota/teste. “O comparador atual usa regras sobre manchetes e resumos. Uma comparação nova consome quota definida pelo servidor. Ler um resultado pronto não deve cobrar outra execução.” |
-| 7:00–9:00 | Hugo + equipe | **Demonstração técnica curta.** Mostrar um teste escolhido, estado de uma história e, se houver acesso administrativo já conferido, alteração de plano e estatísticas. Não executar render de vídeo ao vivo como dependência da demo. |
+| 7:00–9:00 | Hugo + equipe | **Demonstração técnica curta.** Henrique mostra denúncia/ocultação com conta administrativa fictícia; Davidy mostra uma execução já concluída do Worker. Se houver tempo, abrir um teste e as estatísticas. Não executar render de vídeo ao vivo como dependência da demo. |
 | 9:00–10:00 | Todos/Hugo | **Aprendizados e evolução.** “O feedback dos testes revelou problemas de contraste e navegação. Integramos melhorias em PRs com CI. Agora evoluímos a cobertura dos interesses. Comparação real por IA, cobrança e ampliação premium exigem validação própria.” |
 
 ## Estrutura visual sugerida (8 telas)

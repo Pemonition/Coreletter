@@ -53,6 +53,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
 .appearance-dialog::backdrop{background:rgba(0,0,0,.45)}
 .appearance-dialog :focus-visible{outline:revert;outline-offset:3px}
 html:has(.appearance-dialog[open]),html:has(.appearance-dialog[open]) body{overflow:hidden}
+html:has(.quick-start-dialog[open]),html:has(.quick-start-dialog[open]) body{overflow:hidden}
 @media(forced-colors:active){.appearance-dialog{border-color:CanvasText}.appearance-dialog :focus-visible{outline:2px solid Highlight}}
 
 /* Os temas também mudam a composição da leitura, não apenas a paleta. */

@@ -183,3 +183,8 @@ Branch `feat/demo-plans-20261201`: script `Prepare-DemoPlans.ps1` autentica admi
 - Escopo em `frontend/src/app/feed.ts`, `frontend/src/app/story.ts` e `frontend/src/styles.css`. Sem mudanças de API.
 - Validação local: `git diff --check` passou. Build/testes Angular não foram executados nesta entrega; revisar visualmente e conferir filtros, comparação, teclado e mobile antes do merge.
 - A apresentação TCC está em `docs/apresentacao/Coreletter-Apresentacao-TCC-2026-12.pptx` na cópia local; não faz parte desta branch de código. Rascunhos de outras sugestões permanecem em arquivo local fora do repositório.
+
+
+## Guia de primeiro acesso e filtros — branch de 02/12/2026
+
+`fix/first-use-guide-and-topic-filters-20261202` parte de `7b29fe8` após PRs #75/#76/#77. Recupera carga de `/api/topics` em Hoje (regressão reproduzida), preservando a timeline compacta, e adiciona guia nativo opcional na primeira visita à raiz, reabrível em Como usar. Sem vídeo obrigatório, tracking, alteração de API/papéis/preço ou interferência no trabalho de likes/insights do Davidy (#78). Critérios, avaliação dos ZIPs sem copiar chat e evidências em `PRIMEIRO-ACESSO-E-REGRESSAO-2026-12-02.md`. Roteiro reforça Worker/moderação; grupo relata apresentação em 03/12, a confirmar. Sem deploy comprovado.
