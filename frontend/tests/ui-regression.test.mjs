@@ -15,7 +15,7 @@ test('navbar legada (topbar) não existe mais na comunidade', () => {
 test('card do feed não renderiza <video> inline e usa o modal', () => {
   assert.ok(!/<video[\s>]/.test(html));
   assert.match(html, /openVideo\(item\)/);
-  assert.match(modal, /<video #vid controls playsinline/);
+  assert.match(modal, /<video #vid \[controls\]="!customControls\(\)" playsinline/);
 });
 test('todos os temas de produto têm ícone compacto', () => {
   for (const k of ['ia', 'tecnologia', 'ciencia', 'espaco', 'economia', 'brasil-e-mundo', 'curiosidades'])
