@@ -85,6 +85,16 @@ jobs:
       - run: npm ci
       - run: node --experimental-strip-types --test tests/*.test.mjs
       - run: npm run build
+      - name: Install browser for home filter and first-use regression
+        run: npx playwright install --with-deps chromium
+      - name: Verify home topics, first-use guide and private review UI
+        working-directory: .
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ github.workspace }}/frontend/node_modules/playwright/index.mjs
+          APPEARANCE_BROWSER_CHANNEL: chromium
+        run: |
+          node scripts/Test-QuickStart.mjs
+          node scripts/Test-Moderation.mjs
   video:
     # Gerador de vídeos (video/README.md): valida roteiros, regras do HyperFrames e composição em dia com o roteiro.
     runs-on: ubuntu-latest
