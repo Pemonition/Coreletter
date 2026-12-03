@@ -30,3 +30,6 @@ node --test docs/apresentacao-html/content-core.test.cjs
 
 ## Cenário para 1.000 usuários (atualização)
 Tela custo-1000 adicionada em 03/12/2026: orçamento de infraestrutura aproximado de R$ 660/mês para 1.000 MAU e hipótese de 200 DAU. Fórmulas, reservas, fontes e exclusões estão nas notas. Sem benchmark de capacidade; não são 1.000 simultâneos. Seis testes passaram; revisão visual desta nova tela não executada porque a prévia local estava desconectada.
+
+## QR para a banca e o público
+Abertura e demonstração incluem QR incorporado para https://coreletter.onrender.com e endereço clicável. O QR foi decodificado por jsQR e corresponde ao destino. Não depende de serviço de QR externo. Se o link de demonstração for alterado no editor, o QR antigo é ocultado para evitar direcionamento incorreto; a equipe deve regenerar demo-qr.json e reconstruir o HTML para um novo destino.
