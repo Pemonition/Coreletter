@@ -248,3 +248,8 @@ CI backend/frontend/video/container verdes. Publicação ainda pendente neste re
 ## Entrega e operação — 2026-12-03
 
 PRs #90–#105 integradas com checks verdes; Render confirmou main 831d96f. Seis issues concluídas; #82 e #51 continuam abertas. Evidências completas em ENTREGA-2026-12-03.md. Produção tem três perfis NOLOGIN e propriedade restrita das tabelas, mas conexões runtime ainda antigas. Próximo operador deve introduzir credenciais privadas, configurar certificado e só então executar rotação controlada; não inferir que suporte no código significa proteção ativa. Quatro vídeos novos salvos sem falhas, áudio AAC confirmado em amostra pública.
+
+
+## Runtime cutover — 2026-12-03
+
+PR #108 merged as 6683fb7; API runtime confirmed in Render/Neon and public smoke passed. Worker run47232346460 completed 4/4 videos with zero failures using the replaced secret. Audit47232340067 failed before aggregate output; narrow SQLSTATE diagnostics are being added without expanding permissions. Certificate, USB recovery and session rotation remain pending; see SECURITY-CUTOVER-HANDOFF-2026-12-03.md.

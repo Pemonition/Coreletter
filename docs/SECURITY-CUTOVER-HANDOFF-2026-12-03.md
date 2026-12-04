@@ -8,7 +8,7 @@
 - Production role metadata verified both restricted LOGIN identities, their two intended inherited profiles, no owned objects/owner membership/schema CREATE. Worker cannot read Members or DataProtectionKeys, but can read the two required interest-demand columns.
 - Hugo reports both local Npgsql 10 authentication/VerifyFull/permission checks passed.
 - After the Render cutover, the public read-only browser smoke passed (feed, Esportes, plan, protected routes, favicon, readiness). Neon observed two backend connections as `coreletter_api_app`.
-- GitHub metadata confirms `INGESTAO_DATABASE_URL` was updated. Worker run [47232346460](https://github.com/Pemonition/Coreletter/actions/runs/47232346460) completed collection successfully with the new secret; video generation was still running at this handoff. Do not claim the full run succeeded until its terminal result is checked.
+- GitHub metadata confirms `INGESTAO_DATABASE_URL` was updated. Worker run [47232346460](https://github.com/Pemonition/Coreletter/actions/runs/47232346460) completed collection successfully with the new secret; the full run subsequently completed successfully: 4/4 MP4 saved, zero failures.
 
 ## Audit failure remains unresolved
 
@@ -30,3 +30,7 @@ An attempted readonly reproduction via SET LOCAL ROLE from the Neon editor was d
 Downloads contains user-run helpers for runtime credentials, read-only Npgsql checks, copying runtime URIs and DPAPI rollback storage. They are not a general password manager or portable backup. Never commit their operational XML/PFX files. ClearClipboard now replaces current contents with harmless text for PowerShell 5 compatibility; Windows clipboard history/sync requires separate user attention.
 
 This PR documents operations only. It changes no application code, permissions, credentials, workflows, certificates or session keys and needs no new application rollout.
+
+## Narrow audit diagnostics
+
+The runner requests psql VERBOSITY=sqlstate and emits only a fixed query phase and a recognized SQLSTATE allowlist. Unknown/raw client diagnostics remain suppressed; no credentials, query rows or key XML are added to logs. See [PostgreSQL 17 psql](https://www.postgresql.org/docs/17/app-psql.html). This diagnoses the outstanding error without widening Worker access.

@@ -68,12 +68,17 @@ def query(psql, name, env, expected_head):
     if name not in {"metadata", "migrations", "keyring"}:
         raise AuditFailure("Unapproved audit query.")
     command = [psql, "-X", "--no-password", "--quiet", "--tuples-only", "--no-align",
-               "--set=ON_ERROR_STOP=1", f"--set=expected_head={expected_head}",
+               "--set=ON_ERROR_STOP=1", "--set=VERBOSITY=sqlstate", f"--set=expected_head={expected_head}",
                "--file", str(SQL_DIR / f"{name}.sql")]
     try:
         result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=45, check=False)
         if result.returncode != 0:
-            raise AuditFailure("Database audit query failed; raw client diagnostics suppressed.")
+            # psql sqlstate verbosity omits server text. Emit only recognized fixed codes.
+            allowed = {"42501", "42703", "42P01", "42883", "42601", "25001", "25006",
+                       "28000", "28P01", "08006", "08001", "57014", "53300", "0A000", "40001"}
+            match = re.search(r"(?:ERROR|FATAL):\s*([0-9A-Z]{5})\s*$", result.stderr, re.MULTILINE)
+            code = match.group(1) if match and match.group(1) in allowed else "unclassified"
+            raise AuditFailure(f"Database audit {name} query failed ({code}); raw client diagnostics suppressed.")
         return json.loads(result.stdout)
     except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
         raise AuditFailure("Database audit unavailable; raw client diagnostics suppressed.") from None
