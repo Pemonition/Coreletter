@@ -10,13 +10,13 @@ import { AuthService } from '../services/auth.service';
   imports: [CommonModule, FormsModule],
   template: `
     <div class="max-w-7xl mx-auto px-6 py-8 space-y-8">
-      
+
       <!-- Top Bar / Tabs & Topic Filters -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--border-subtle)]">
-        
+
         <!-- Tab Switcher -->
         <div class="flex items-center gap-2 p-1 rounded-xl bg-[var(--border-subtle)]/50 border border-[var(--border-subtle)] w-fit">
-          <button 
+          <button
             class="px-5 py-2 rounded-lg text-xs font-bold transition-all"
             [class.bg-[var(--bg-surface)]]="activeTab() === 'news'"
             [class.text-[var(--text-primary)]]="activeTab() === 'news'"
@@ -26,7 +26,7 @@ import { AuthService } from '../services/auth.service';
           >
             📰 Notícias Coletadas
           </button>
-          <button 
+          <button
             class="px-5 py-2 rounded-lg text-xs font-bold transition-all"
             [class.bg-[var(--bg-surface)]]="activeTab() === 'stories'"
             [class.text-[var(--text-primary)]]="activeTab() === 'stories'"
@@ -36,7 +36,7 @@ import { AuthService } from '../services/auth.service';
           >
             🔍 Histórias & Comparações
           </button>
-          <button 
+          <button
             class="px-5 py-2 rounded-lg text-xs font-bold transition-all"
             [class.bg-[var(--bg-surface)]]="activeTab() === 'posts'"
             [class.text-[var(--text-primary)]]="activeTab() === 'posts'"
@@ -50,10 +50,10 @@ import { AuthService } from '../services/auth.service';
 
         <!-- Topic Filter -->
         <div class="flex items-center gap-2">
-          <input 
-            type="text" 
-            [(ngModel)]="searchTopic" 
-            (keyup.enter)="loadData()" 
+          <input
+            type="text"
+            [(ngModel)]="searchTopic"
+            (keyup.enter)="loadData()"
             placeholder="Filtrar por tópico..."
             class="px-4 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
           />
@@ -130,7 +130,7 @@ import { AuthService } from '../services/auth.service';
                   </div>
                 </div>
                 <div>
-                  <button 
+                  <button
                     class="w-full py-3 rounded-xl bg-[var(--accent)] text-white text-xs font-bold shadow hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
                     (click)="openComparison(story)"
                   >
@@ -149,7 +149,7 @@ import { AuthService } from '../services/auth.service';
         <!-- TAB 3: COMMUNITY POSTS -->
         @if (activeTab() === 'posts') {
           <div class="space-y-6">
-            
+
             <!-- Create Post Box -->
             @if (auth.currentUser()) {
               <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-6 shadow-sm space-y-4">

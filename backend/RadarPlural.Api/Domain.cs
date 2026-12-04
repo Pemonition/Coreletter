@@ -8,11 +8,14 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options),
 {
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<Member> Members => Set<Member>();
+    public DbSet<MemberInterest> MemberInterests => Set<MemberInterest>();
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<SavedPost> Saved => Set<SavedPost>();
+    public DbSet<ContentLike> ContentLikes => Set<ContentLike>();
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<FeedItem> FeedItems => Set<FeedItem>();
     public DbSet<Story> Stories => Set<Story>();
+    public DbSet<StoryVideoAsset> StoryVideoAssets => Set<StoryVideoAsset>();
     public DbSet<UsageMonth> UsageMonths => Set<UsageMonth>();
     public DbSet<StoryAudit> StoryAudits => Set<StoryAudit>();
     public DbSet<UsageReservation> UsageReservations => Set<UsageReservation>();
@@ -20,6 +23,49 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options),
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<Member>().HasIndex(x => x.Email).IsUnique();
+        b.Entity<Post>(e =>
+        {
+            e.Property(x => x.ModerationStatus).HasMaxLength(16).HasDefaultValue(PublicationStatus.Pending);
+            e.Property(x => x.ModerationReason).HasMaxLength(1000);
+            e.HasIndex(x => new { x.ModerationStatus, x.CreatedAt });
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Posts_ModerationStatus", "\"ModerationStatus\" IN ('pending', 'approved', 'rejected')");
+                t.HasCheckConstraint("CK_Posts_RejectionReason", "\"ModerationStatus\" <> 'rejected' OR (\"ModerationReason\" IS NOT NULL AND length(trim(\"ModerationReason\")) BETWEEN 5 AND 1000)");
+            });
+        });
+        b.Entity<MemberInterest>(e =>
+        {
+            e.HasKey(x => new { x.MemberId, x.Topic });
+            e.Property(x => x.Topic).HasMaxLength(60);
+            e.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<StoryVideoAsset>(e =>
+        {
+            e.HasKey(x => x.StoryId);
+            e.Property(x => x.Status).HasMaxLength(16);
+            e.Property(x => x.AssetUrl).HasMaxLength(2048);
+            e.Property(x => x.Transcript).HasMaxLength(4000);
+            e.Property(x => x.ContentType).HasMaxLength(100);
+            e.HasOne<Story>().WithMany().HasForeignKey(x => x.StoryId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_StoryVideoAssets_Status", "\"Status\" IN ('queued', 'processing', 'ready', 'failed')");
+                t.HasCheckConstraint("CK_StoryVideoAssets_ReadyUrl", "\"Status\" <> 'ready' OR \"AssetUrl\" IS NOT NULL");
+                t.HasCheckConstraint("CK_StoryVideoAssets_ReadyContent", "\"Status\" <> 'ready' OR \"Content\" IS NOT NULL");
+                t.HasCheckConstraint("CK_StoryVideoAssets_ContentSize", "\"Content\" IS NULL OR octet_length(\"Content\") <= 3145728");
+                t.HasCheckConstraint("CK_StoryVideoAssets_Duration", "\"DurationSeconds\" IS NULL OR \"DurationSeconds\" > 0");
+            });
+        });
+        // Curtidas (Likes.cs): uma por membro e alvo; o índice por (tipo, alvo) acelera a contagem em lote.
+        b.Entity<ContentLike>(e =>
+        {
+            e.HasKey(x => new { x.MemberId, x.Kind, x.TargetId });
+            e.Property(x => x.Kind).HasMaxLength(10);
+            e.HasIndex(x => new { x.Kind, x.TargetId });
+            e.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("CK_ContentLikes_Kind", "\"Kind\" IN ('story', 'news', 'post')"));
+        });
         b.Entity<SavedPost>().HasKey(x => new { x.MemberId, x.PostId });
         b.Entity<SavedPost>().HasOne<Post>().WithMany().HasForeignKey(x => x.PostId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Report>().HasOne<Post>().WithMany().HasForeignKey(x => x.PostId).OnDelete(DeleteBehavior.Cascade);
@@ -105,14 +151,41 @@ public class Member
     } = "";
     // Plano de assinatura (RadarPlural.Domain.Billing.PlanCatalog). Sem pagamento real no TCC: o admin altera.
     public string PlanId { get; set; } = "free";
+    // Data de cadastro para o painel administrativo. Contas anteriores à migração MembroCriadoEm ficam sem data (null).
+    public DateTimeOffset? CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public bool IsAdmin
     {
         get;
         set;
     }
 }
+
+public sealed class MemberInterest
+{
+    public Guid MemberId { get; set; }
+    public string Topic { get; set; } = "";
+}
+
+public sealed class StoryVideoAsset
+{
+    public Guid StoryId { get; set; }
+    public string Status { get; set; } = "queued";
+    public string? AssetUrl { get; set; }
+    public string? ContentType { get; set; }
+    public byte[]? Content { get; set; }
+    public int? DurationSeconds { get; set; }
+    public string? Transcript { get; set; }
+    public DateTimeOffset? GeneratedAt { get; set; }
+}
+
+public sealed record StoryVideoSummary(Guid StoryId, string Status, string? AssetUrl, string? ContentType, int? DurationSeconds, string? Transcript, DateTimeOffset? GeneratedAt);
+
 public class Post
 {
+    public string ModerationStatus { get; set; } = PublicationStatus.Pending;
+    public string? ModerationReason { get; set; }
+    public Guid? ReviewedBy { get; set; }
+    public DateTimeOffset? ReviewedAt { get; set; }
     public Guid Id
     {
         get;
@@ -269,6 +342,8 @@ public record RegisterInput(string Email, string Password, string DisplayName);
 public record LoginInput(string Email, string Password);
 
 public record PostInput(string Url, string Title, string Topic, string Type, string? Comment);
+
+public record InterestInput(string?[]? Topics);
 
 public record ReportInput(string Reason);
 

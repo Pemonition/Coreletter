@@ -12,7 +12,7 @@ public static class PlanCatalog
         FixedMonthlyCost: 800m); // teto de infraestrutura de deploy/k8s/custo.json
 
     public static readonly Plan Free = new("free", "Grátis", 0m, 3);
-    public static readonly Plan Plus = new("plus", "Plus", 19.90m, 60);
+    public static readonly Plan Plus = new("plus", "Plus", 9.90m, 60);
 
     public static readonly IReadOnlyList<Plan> All = [Free, Plus];
 

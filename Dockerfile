@@ -33,7 +33,7 @@ RUN dotnet publish backend/RadarPlural.Api/RadarPlural.Api.csproj -c Release -o 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=api /app .
-COPY --from=web /web/dist/radarplural ./wwwroot
+COPY --from=web /web/dist/radarplural/browser ./wwwroot
 USER $APP_UID
 ENV ASPNETCORE_ENVIRONMENT=Production \
     PORT=8080

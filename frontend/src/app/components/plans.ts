@@ -9,7 +9,7 @@ import { AuthService } from '../services/auth.service';
   imports: [CommonModule],
   template: `
     <div class="max-w-6xl mx-auto px-6 py-12 space-y-12">
-      
+
       <!-- Heading -->
       <div class="text-center space-y-3">
         <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-[var(--accent)]/10 text-[var(--accent)]">
@@ -26,7 +26,7 @@ import { AuthService } from '../services/auth.service';
       <!-- Plans Grid -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
         @for (plan of plans(); track plan.id) {
-          <div 
+          <div
             class="rounded-3xl bg-[var(--bg-surface)] border p-8 flex flex-col justify-between shadow-sm relative transition-all hover:shadow-md"
             [class.border-[var(--accent)]]="plan.monthlyPrice > 0"
             [class.border-[var(--border-subtle)]]="plan.monthlyPrice === 0"
@@ -76,7 +76,7 @@ import { AuthService } from '../services/auth.service';
 
             <div class="pt-8">
               @if (auth.currentUser()) {
-                <button 
+                <button
                   class="w-full py-3.5 rounded-2xl font-bold text-xs transition-all shadow"
                   [class.bg-[var(--accent)]]="plan.monthlyPrice > 0"
                   [class.text-white]="plan.monthlyPrice > 0"

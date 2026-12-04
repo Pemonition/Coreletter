@@ -9,7 +9,7 @@ import { ThemeService, ThemeId, AccessibilityFilter } from '../services/theme.se
   template: `
     <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex justify-end transition-opacity animate-fadeIn" (click)="close.emit()">
       <div class="w-full max-w-md h-full bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] p-6 overflow-y-auto shadow-2xl flex flex-col" (click)="$event.stopPropagation()">
-        
+
         <!-- Header -->
         <div class="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
           <div class="flex items-center gap-3">
@@ -26,7 +26,7 @@ import { ThemeService, ThemeId, AccessibilityFilter } from '../services/theme.se
           <h3 class="text-sm font-semibold tracking-wider text-[var(--text-secondary)] uppercase">Direção de Arte & Temas</h3>
           <div class="grid grid-cols-2 gap-3">
             @for (t of themes; track t.id) {
-              <button 
+              <button
                 class="p-4 rounded-xl border text-left transition-all flex flex-col gap-2 relative overflow-hidden"
                 [class.border-[var(--accent)]]="themeService.theme() === t.id"
                 [class.bg-[var(--border-subtle)]]="themeService.theme() === t.id"
@@ -49,7 +49,7 @@ import { ThemeService, ThemeId, AccessibilityFilter } from '../services/theme.se
             <div class="font-semibold text-[var(--text-primary)]">Modo Escuro (Dark)</div>
             <div class="text-xs text-[var(--text-secondary)]">Alternar entre claro e escuro</div>
           </div>
-          <button 
+          <button
             class="w-12 h-6 rounded-full transition-colors relative p-1"
             [class.bg-[var(--accent)]]="themeService.isDark()"
             [class.bg-zinc-300]="!themeService.isDark()"
@@ -65,7 +65,7 @@ import { ThemeService, ThemeId, AccessibilityFilter } from '../services/theme.se
             <div class="font-semibold text-[var(--text-primary)]">Conforto Noturno (Luz Azul)</div>
             <div class="text-xs text-[var(--text-secondary)]">Filtro âmbar suave para leitura noturna</div>
           </div>
-          <button 
+          <button
             class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all"
             [class.bg-[var(--accent)]]="themeService.accessibilityFilter() === 'blue-light'"
             [class.text-white]="themeService.accessibilityFilter() === 'blue-light'"
@@ -81,7 +81,7 @@ import { ThemeService, ThemeId, AccessibilityFilter } from '../services/theme.se
           <h3 class="text-sm font-semibold tracking-wider text-[var(--text-secondary)] uppercase">Filtros Visuais & Daltonismo</h3>
           <div class="grid grid-cols-2 gap-2">
             @for (f of filters; track f.id) {
-              <button 
+              <button
                 class="px-3 py-2.5 rounded-lg text-xs font-medium border text-left transition-all"
                 [class.border-[var(--accent)]]="themeService.accessibilityFilter() === f.id"
                 [class.bg-[var(--border-subtle)]]="themeService.accessibilityFilter() === f.id"

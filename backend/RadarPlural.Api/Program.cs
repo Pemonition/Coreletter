@@ -15,6 +15,29 @@ using RadarPlural.Api;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+var rotateSessionKeys = args.Contains("--rotate-session-keys");
+var acknowledgeSessionLogout = args.Contains("--acknowledge-session-logout");
+if ((rotateSessionKeys && (!acknowledgeSessionLogout || args.Contains("--migrate-only"))) ||
+    (acknowledgeSessionLogout && !rotateSessionKeys))
+{
+    Console.Error.WriteLine("Use --rotate-session-keys with --acknowledge-session-logout, separately from --migrate-only. No operation was performed.");
+    Environment.ExitCode = 2;
+    return;
+}
+using var keyCertificates = DataProtectionCertificates.Load(builder.Configuration);
+if (rotateSessionKeys && !keyCertificates.Enabled)
+{
+    Console.Error.WriteLine(SessionKeyRotation.GuardMessage);
+    Environment.ExitCode = 2;
+    return;
+}
+if (rotateSessionKeys)
+{
+    builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection", LogLevel.None);
+    builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.None);
+    builder.Logging.AddFilter("Npgsql", LogLevel.None);
+}
+
 
 // Plataformas de hospedagem informam a porta em PORT; localmente a API continua em localhost:5080.
 var port = Environment.GetEnvironmentVariable("PORT");
@@ -44,8 +67,10 @@ foreach (var plan in RadarPlural.Domain.Billing.PlanCatalog.All)
 }
 
 // Chaves que protegem o cookie ficam no banco: reinício ou novo deploy do container não derruba as sessões.
-builder.Services.AddDataProtection().PersistKeysToDbContext<AppDb>().SetApplicationName("coreletter");
+var dataProtection = builder.Services.AddDataProtection().PersistKeysToDbContext<AppDb>().SetApplicationName("coreletter");
+keyCertificates.Configure(dataProtection);
 
+builder.Services.Configure<PasswordHasherOptions>(AuthenticationSecurity.ConfigurePasswordHasher);
 builder.Services.AddSingleton<IPasswordHasher<Member>, PasswordHasher<Member>>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
@@ -54,7 +79,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     o.Cookie.HttpOnly = true;
     o.Cookie.SameSite = SameSiteMode.Strict;
     o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
-    o.ExpireTimeSpan = TimeSpan.FromHours(8);
+    AuthenticationSecurity.ConfigureSession(o);
     o.Events.OnRedirectToLogin = c =>
     {
         c.Response.StatusCode = 401;
@@ -86,6 +111,31 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+// Operator-only path: exits before migrations, bootstrap, HTTP mappings and hosted application startup.
+if (rotateSessionKeys)
+{
+    try
+    {
+        var manager = app.Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.KeyManagement.IKeyManager>();
+        var repository = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>>().Value.XmlRepository
+            ?? throw new InvalidOperationException();
+        var result = SessionKeyRotation.Execute(manager, repository, acknowledgeSessionLogout, keyCertificates.Enabled);
+        app.Logger.LogInformation("Session-key rotation completed: {Created} protected key(s) created; {Revoked} previous key(s) revoked. Restart every application replica before validating logout.", result.ProtectedKeysCreated, result.PreviousKeysRevoked);
+        Environment.ExitCode = 0;
+    }
+    catch
+    {
+        app.Logger.LogError(SessionKeyRotation.FailureMessage);
+        Environment.ExitCode = 1;
+    }
+    await app.DisposeAsync();
+    return;
+}
+
+if (keyCertificates.Enabled)
+    app.Logger.LogInformation("Certificate protection is configured for newly persisted Data Protection keys; existing key-ring entries are not rewritten.");
+else
+    app.Logger.LogWarning("Data Protection key-ring XML has no certificate encryption configured. Database persistence alone does not protect key material at rest. See docs/CHAVES-DATA-PROTECTION.md.");
 
 // Reject browser cross-origin mutations, including requests made with same-site cookies.
 app.Use(async (context, next) =>
@@ -129,24 +179,9 @@ if (migrateOnly || builder.Configuration.GetValue("Database:MigrateOnStartup", t
     }
 }
 {
+    // BootstrapAdminEmail aceita um ou vários e-mails (vírgula, ponto e vírgula ou espaço). Ver Admin.cs.
     using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<AppDb>();
-    var adminEmail = builder.Configuration["BootstrapAdminEmail"];
-    if (!string.IsNullOrWhiteSpace(adminEmail))
-    {
-        // Trim: um espaço colado no painel do Render ou no .env fazia a promoção falhar em silêncio.
-        var normalizedEmail = adminEmail.Trim().ToLowerInvariant();
-        var admin = await db.Members.SingleOrDefaultAsync(x => x.Email == normalizedEmail);
-        if (admin is not null)
-        {
-            admin.IsAdmin = true;
-            admin.PlanId = RadarPlural.Domain.Billing.PlanCatalog.Plus.Id;
-            await db.SaveChangesAsync();
-        }
-        // Sem o e-mail no log (dado pessoal); o aviso basta para saber se a promoção aconteceu.
-        if (admin is null) app.Logger.LogWarning("BootstrapAdminEmail definido, mas nenhuma conta tem esse e-mail. Cadastre a conta e reinicie a API.");
-        else app.Logger.LogInformation("BootstrapAdminEmail: conta promovida a administradora.");
-    }
+    await AdminBootstrap.PromoteAsync(scope.ServiceProvider.GetRequiredService<AppDb>(), builder.Configuration["BootstrapAdminEmail"], app.Logger);
 }
 // Vivo (liveness): só diz que o processo responde. NÃO consulta o banco: se consultasse, uma queda do banco
 // faria o Kubernetes reiniciar todas as réplicas da API à toa (decisoes/0004).
@@ -191,9 +226,17 @@ app.MapPost("/api/auth/register", async (RegisterInput input, AppDb db, IPasswor
 app.MapPost("/api/auth/login", async (LoginInput input, AppDb db, IPasswordHasher<Member> hasher, HttpContext ctx) =>
 {
     var user = await db.Members.SingleOrDefaultAsync(x => x.Email == (input.Email ?? "").Trim().ToLowerInvariant());
-    if (user is null || input.Password is null || input.Password.Length > 128 || hasher.VerifyHashedPassword(user, user.PasswordHash, input.Password) == PasswordVerificationResult.Failed) return Results.Json(new { error = "Credenciais inválidas." }, statusCode: 401);
-    await SignIn(ctx, user);
-    return Results.Ok(UserDto(user));
+    var verification = user is null || input.Password is null || input.Password.Length > 128
+        ? PasswordVerificationResult.Failed
+        : hasher.VerifyHashedPassword(user, user.PasswordHash, input.Password);
+    if (verification == PasswordVerificationResult.Failed) return Results.Json(new { error = "Credenciais inválidas." }, statusCode: 401);
+    if (verification == PasswordVerificationResult.SuccessRehashNeeded)
+    {
+        user!.PasswordHash = hasher.HashPassword(user, input.Password!);
+        await db.SaveChangesAsync();
+    }
+    await SignIn(ctx, user!);
+    return Results.Ok(UserDto(user!));
 }).RequireRateLimiting("api");
 
 app.MapPost("/api/auth/logout", async (HttpContext ctx) =>
@@ -208,11 +251,68 @@ app.MapGet("/api/auth/me", async (HttpContext ctx, AppDb db) =>
     return user is null ? Results.Unauthorized() : Results.Ok(UserDto(user));
 }).RequireAuthorization().RequireRateLimiting("api");
 
+// Opções de onboarding e interesses ficam no mesmo catálogo usado pela ingestão.
+app.MapGet("/api/topics", () => Results.Ok(new
+{
+    items = RadarPlural.Ingestion.SourceCatalog.Areas.Select(x => new { id = x.Key, label = x.Value })
+})).RequireRateLimiting("api");
+
+app.MapGet("/api/me/interests", async (HttpContext ctx, AppDb db) =>
+{
+    var memberId = Id(ctx);
+    var selected = await db.MemberInterests.AsNoTracking()
+        .Where(x => x.MemberId == memberId)
+        .Select(x => x.Topic)
+        .ToListAsync();
+    var selectedSet = selected.ToHashSet(StringComparer.Ordinal);
+    var topics = RadarPlural.Ingestion.SourceCatalog.Areas.Keys.Where(selectedSet.Contains).ToArray();
+    return Results.Ok(new { topics });
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapPut("/api/me/interests", async (InterestInput input, HttpContext ctx, AppDb db, CancellationToken ct) =>
+{
+    var catalog = RadarPlural.Ingestion.SourceCatalog.Areas;
+    if (input.Topics is null || input.Topics.Length > catalog.Count)
+        return Error("Informe uma lista de temas válida.");
+
+    var normalized = new List<string>(input.Topics.Length);
+    foreach (var value in input.Topics)
+    {
+        var topic = value?.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(topic) || !catalog.ContainsKey(topic))
+            return Error("A lista contém um tema inválido.");
+        normalized.Add(topic);
+    }
+
+    var requested = normalized.ToHashSet(StringComparer.Ordinal);
+    var topics = catalog.Keys.Where(requested.Contains).ToArray();
+    var memberId = Id(ctx);
+
+    await using var transaction = await db.Database.BeginTransactionAsync(ct);
+    // Serializa substituições concorrentes da mesma conta; o resultado final é uma seleção completa.
+    var member = await db.Members
+        .FromSqlInterpolated($"SELECT * FROM \"Members\" WHERE \"Id\" = {memberId} FOR UPDATE")
+        .SingleOrDefaultAsync(ct);
+    if (member is null) return Results.Unauthorized();
+
+    var existing = await db.MemberInterests.Where(x => x.MemberId == memberId).ToListAsync(ct);
+    var existingSet = existing.Select(x => x.Topic).ToHashSet(StringComparer.Ordinal);
+    if (!existingSet.SetEquals(requested))
+    {
+        db.MemberInterests.RemoveRange(existing.Where(x => !requested.Contains(x.Topic)));
+        db.MemberInterests.AddRange(topics.Where(x => !existingSet.Contains(x))
+            .Select(x => new MemberInterest { MemberId = memberId, Topic = x }));
+        await db.SaveChangesAsync(ct);
+    }
+    await transaction.CommitAsync(ct);
+    return Results.Ok(new { topics });
+}).RequireAuthorization().RequireRateLimiting("api");
+
 app.MapGet("/api/posts", async (HttpContext ctx, AppDb db, int page = 1, int pageSize = 20, string? topic = null, string? type = null) =>
 {
     if (page < 1 || page > 1000000) return Error("Página deve estar entre 1 e 1000000.");
     pageSize = Math.Clamp(pageSize, 1, 50);
-    var q = db.Posts.AsNoTracking().Where(x => !x.Hidden);
+    var q = db.Posts.AsNoTracking().Where(x => !x.Hidden && x.ModerationStatus == PublicationStatus.Approved);
     if (!string.IsNullOrWhiteSpace(topic)) q = q.Where(x => x.Topic.ToLower().Contains(topic.ToLower()));
     if (!string.IsNullOrWhiteSpace(type)) q = q.Where(x => x.Type == type);
     var total = await q.CountAsync();
@@ -266,10 +366,68 @@ app.MapGet("/api/stories", async (AppDb db, int page = 1, int pageSize = 20, str
     });
 }).RequireRateLimiting("api");
 
+// Feed autenticado: usa os interesses salvos; sem seleção, volta ao conjunto geral de histórias corroboradas.
+app.MapGet("/api/me/feed", async (HttpContext ctx, AppDb db, int page = 1, int pageSize = 12, int minSources = 2, CancellationToken ct = default) =>
+{
+    if (page < 1 || page > 1000000) return Error("Página deve estar entre 1 e 1000000.");
+    pageSize = Math.Clamp(pageSize, 1, 24);
+    minSources = Math.Clamp(minSources, 2, 50);
+
+    var memberId = Id(ctx);
+    if (!await db.Members.AsNoTracking().AnyAsync(x => x.Id == memberId, ct)) return Results.Unauthorized();
+    var selected = await db.MemberInterests.AsNoTracking()
+        .Where(x => x.MemberId == memberId)
+        .Select(x => x.Topic)
+        .ToListAsync(ct);
+    var selectedSet = selected.ToHashSet(StringComparer.Ordinal);
+    var topics = RadarPlural.Ingestion.SourceCatalog.Areas.Keys.Where(selectedSet.Contains).ToArray();
+
+    var query = db.Stories.AsNoTracking().Where(x => x.SourceCount >= minSources);
+    if (topics.Length > 0) query = query.Where(x => topics.Contains(x.Topic));
+    var total = await query.CountAsync(ct);
+    var stories = await query.OrderByDescending(x => x.LastPublishedAt).ThenByDescending(x => x.Id)
+        .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+    var ids = stories.Select(x => x.Id).ToList();
+    var sources = await db.FeedItems.AsNoTracking()
+        .Where(x => x.StoryId != null && ids.Contains(x.StoryId.Value) && x.Status == "triado")
+        .OrderBy(x => x.PublishedAt ?? x.CollectedAt)
+        .Select(x => new { Id = x.Id, StoryId = x.StoryId!.Value, x.SourceId, x.SourceName, x.Url, x.Title, x.PublishedAt })
+        .ToListAsync(ct);
+    var videos = await db.StoryVideoAssets.AsNoTracking().Where(x => ids.Contains(x.StoryId))
+        .Select(x => new StoryVideoSummary(x.StoryId, x.Status, x.AssetUrl, x.ContentType, x.DurationSeconds, x.Transcript, x.GeneratedAt))
+        .ToDictionaryAsync(x => x.StoryId, ct);
+
+    return Results.Ok(new
+    {
+        mode = topics.Length > 0 ? "interests" : "general",
+        topics,
+        items = stories.Select(story => new
+        {
+            story.Id, story.Title, story.Topic, story.SourceCount, story.ItemCount,
+            story.FirstPublishedAt, story.LastPublishedAt,
+            sources = sources.Where(source => source.StoryId == story.Id)
+                .Select(source => new { source.Id, source.SourceId, source.SourceName, source.Url, source.Title, source.PublishedAt }),
+            video = VideoDto(videos.GetValueOrDefault(story.Id))
+        }),
+        page, pageSize, total
+    });
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapGet("/api/videos/{storyId:guid}", async (Guid storyId, AppDb db, CancellationToken ct) =>
+{
+    var asset = await db.StoryVideoAssets.AsNoTracking()
+        .Where(x => x.StoryId == storyId && x.Status == "ready" && x.Content != null)
+        .Select(x => new { x.Content, x.ContentType })
+        .SingleOrDefaultAsync(ct);
+    return asset is null
+        ? Results.NotFound()
+        : Results.File(asset.Content!, asset.ContentType ?? "video/mp4", enableRangeProcessing: true);
+}).RequireRateLimiting("api");
+
 app.MapGet("/api/posts/saved", async (HttpContext ctx, AppDb db) =>
 {
     var memberId = Id(ctx);
-    var posts = await db.Posts.AsNoTracking().Where(x => !x.Hidden && db.Saved.Any(s => s.PostId == x.Id && s.MemberId == memberId)).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(100).ToListAsync();
+    var posts = await db.Posts.AsNoTracking().Where(x => !x.Hidden && x.ModerationStatus == PublicationStatus.Approved && db.Saved.Any(s => s.PostId == x.Id && s.MemberId == memberId)).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(100).ToListAsync();
     return Results.Ok(new { items = posts.Select(p => PostDto(p, true)), page = 1, pageSize = 100, total = posts.Count });
 }).RequireAuthorization().RequireRateLimiting("api");
 
@@ -296,7 +454,7 @@ app.MapDelete("/api/posts/{id:guid}", async (Guid id, HttpContext ctx, AppDb db)
 
 app.MapPut("/api/posts/{id:guid}/save", async (Guid id, HttpContext ctx, AppDb db) =>
 {
-    if (!await db.Posts.AnyAsync(x => x.Id == id && !x.Hidden)) return Results.NotFound();
+    if (!await db.Posts.AnyAsync(x => x.Id == id && !x.Hidden && x.ModerationStatus == PublicationStatus.Approved)) return Results.NotFound();
     var memberId = Id(ctx);
     await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO \"Saved\" (\"MemberId\", \"PostId\") VALUES ({memberId}, {id}) ON CONFLICT DO NOTHING");
     return Results.NoContent();
@@ -312,7 +470,7 @@ app.MapDelete("/api/posts/{id:guid}/save", async (Guid id, HttpContext ctx, AppD
 app.MapPost("/api/posts/{id:guid}/reports", async (Guid id, ReportInput input, HttpContext ctx, AppDb db) =>
 {
     if (string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Length > 1000) return Error("Informe motivo de até 1000 caracteres.");
-    if (!await db.Posts.AnyAsync(x => x.Id == id && !x.Hidden)) return Results.NotFound();
+    if (!await db.Posts.AnyAsync(x => x.Id == id && !x.Hidden && x.ModerationStatus == PublicationStatus.Approved)) return Results.NotFound();
     db.Reports.Add(new Report { PostId = id, MemberId = Id(ctx), Reason = input.Reason.Trim() });
     await db.SaveChangesAsync();
     return Results.NoContent();
@@ -347,16 +505,11 @@ app.MapGet("/api/me/usage", async (HttpContext ctx, AppDb db, RadarPlural.Domain
     return Results.Ok(new { planId = plan.Id, planName = plan.Name, month = RadarPlural.Domain.Billing.UsageRules.MonthKey(now), used = await ledger.UsedAsync(member.Id, now, ct), quota = plan.MonthlyComparisons });
 }).RequireAuthorization().RequireRateLimiting("api");
 
-// Sem pagamento real no TCC: o administrador troca o plano para demonstrar upgrade/downgrade.
-app.MapPut("/api/admin/members/{id:guid}/plan", async (Guid id, PlanInput input, AppDb db) =>
-{
-    if (RadarPlural.Domain.Billing.PlanCatalog.All.All(p => p.Id != input.PlanId)) return Error("Plano inexistente.");
-    var member = await db.Members.SingleOrDefaultAsync(x => x.Id == id);
-    if (member is null) return Results.NotFound();
-    member.PlanId = input.PlanId!;
-    await db.SaveChangesAsync();
-    return Results.NoContent();
-}).RequireAuthorization(p => p.RequireRole("admin"));
+// Painel administrativo (membros, planos, administradores e indicadores): Admin.cs.
+app.MapAdmin();
+app.MapLikes();
+app.MapNewsReferences();
+app.MapCommunityModeration();
 
 // Comparação mais recente de uma história (contrato v1). Pública. "outdated" = a história mudou depois.
 app.MapGet("/api/stories/{id:guid}/comparison", async (Guid id, RadarPlural.Pipeline.IAuditStore audits, RadarPlural.Pipeline.IStoryReader stories, CancellationToken ct) =>
@@ -396,17 +549,24 @@ app.MapPost("/api/comparisons", async (CompareInput input, HttpContext ctx, AppD
 }).RequireAuthorization().RequireRateLimiting("api");
 
 // Denúncia de publicação já ocultada está resolvida: sai da fila de moderação (docs/PRODUCAO.md, item 6).
-app.MapGet("/api/moderation/reports", async (AppDb db) => Results.Ok(await db.Reports.AsNoTracking().Where(x => db.Posts.Any(p => p.Id == x.PostId && !p.Hidden)).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(100).Select(x => new { x.Id, x.PostId, x.Reason, x.CreatedAt }).ToListAsync())).RequireAuthorization(p => p.RequireRole("admin"));
-
-app.MapPut("/api/moderation/posts/{id:guid}/hide", async (Guid id, AppDb db) =>
+app.MapGet("/api/moderation/reports", async (HttpContext ctx, AppDb db) =>
 {
+    if (!await CommunityModeration.IsActiveAdminAsync(ctx, db)) return Results.StatusCode(403);
+    return Results.Ok(await db.Reports.AsNoTracking().Where(x => db.Posts.Any(p => p.Id == x.PostId && !p.Hidden && p.ModerationStatus == PublicationStatus.Approved))
+        .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(100).Select(x => new { x.Id, x.PostId, x.Reason, x.CreatedAt }).ToListAsync());
+}).RequireAuthorization(p => p.RequireRole("admin")).RequireRateLimiting("api");
+
+app.MapPut("/api/moderation/posts/{id:guid}/hide", async (Guid id, HttpContext ctx, AppDb db) =>
+{
+    if (!await CommunityModeration.IsActiveAdminAsync(ctx, db)) return Results.StatusCode(403);
     var post = await db.Posts.FindAsync(id);
     if (post is null) return Results.NotFound();
     post.Hidden = true;
     await db.SaveChangesAsync();
     return Results.NoContent();
-}).RequireAuthorization(p => p.RequireRole("admin"));
+}).RequireAuthorization(p => p.RequireRole("admin")).RequireRateLimiting("api");
 
+app.MapFallback("/api/{**path}", () => Results.NotFound(new { error = "Endpoint não encontrado." }));
 app.MapFallbackToFile("index.html");
 
 app.Run();
@@ -415,7 +575,16 @@ static Guid Id(HttpContext ctx) => Guid.Parse(ctx.User.FindFirstValue(ClaimTypes
 
 static object UserDto(Member user) => new { user.Id, user.Email, user.DisplayName, user.IsAdmin };
 
-static object PostDto(Post p, bool saved) => new { p.Id, p.Url, p.Title, p.Topic, p.Type, p.Comment, p.AuthorId, p.AuthorName, p.CreatedAt, isSaved = saved };
+static object PostDto(Post p, bool saved) => new { p.Id, p.Url, p.Title, p.Topic, p.Type, p.Comment, p.AuthorId, p.AuthorName, p.CreatedAt, p.ModerationStatus, isSaved = saved };
+
+static object VideoDto(StoryVideoSummary? asset) => new
+{
+    status = asset?.Status ?? "not_generated",
+    url = asset?.Status == "ready" ? asset.AssetUrl : null,
+    durationSeconds = asset?.DurationSeconds,
+    transcript = asset?.Transcript,
+    generatedAt = asset?.GeneratedAt
+};
 
 static IResult Error(string message) => Results.BadRequest(new { error = message });
 

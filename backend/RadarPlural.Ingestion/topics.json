@@ -1,0 +1,10 @@
+[
+  { "id": "tecnologia", "label": "Tecnologia" },
+  { "id": "ia", "label": "Inteligência artificial" },
+  { "id": "ciencia", "label": "Ciência" },
+  { "id": "espaco", "label": "Espaço" },
+  { "id": "curiosidades", "label": "Curiosidades" },
+  { "id": "brasil-e-mundo", "label": "Brasil e mundo" },
+  { "id": "economia", "label": "Economia" },
+  { "id": "esportes", "label": "Esportes" }
+]

@@ -12,7 +12,6 @@ export interface Usage { planId: string; planName: string; used: number; quota: 
 export interface PlanDto { id: string; name: string; monthlyPrice: number; monthlyComparisons: number }
 export interface Page<T> { items: T[]; total: number }
 
-export const TOPICS: [string, string][] = [['tecnologia', 'Tecnologia'], ['ia', 'IA'], ['ciencia', 'Ciência'], ['espaco', 'Espaço'], ['curiosidades', 'Curiosidades'], ['brasil-e-mundo', 'Brasil e mundo'], ['economia', 'Economia']];
 
 const q = (o: Record<string, string | number>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null));
 
@@ -29,6 +28,7 @@ export class Api {
     const r = await firstValueFrom(this.h.post<{ comparison: Comparison }>('/api/comparisons', { storyId: id }, { headers: { 'Idempotency-Key': crypto.randomUUID() } }));
     return r.comparison;
   }
+  topics() { return firstValueFrom(this.h.get<{ items: { id: string; label: string }[] }>('/api/topics')); }
   plans() { return firstValueFrom(this.h.get<{ plans: PlanDto[] }>('/api/plans')); }
   me() { return firstValueFrom(this.h.get<User>('/api/auth/me')); }
   usage() { return firstValueFrom(this.h.get<Usage>('/api/me/usage')); }
@@ -41,7 +41,9 @@ export class Auth {
   private api = inject(Api);
   user = signal<User | null>(null);
   usage = signal<Usage | null>(null);
-  constructor() { this.refresh(); }
+  // Resolve quando a sessão inicial (/auth/me) foi verificada. Telas que dependem do usuário aguardam isto.
+  readonly ready: Promise<void>;
+  constructor() { this.ready = this.refresh(); }
   async refresh() {
     try { this.user.set(await this.api.me()); this.usage.set(await this.api.usage().catch(() => null)); }
     catch { this.user.set(null); this.usage.set(null); }
@@ -51,11 +53,14 @@ export class Auth {
 }
 
 export type FilterId = 'normal' | 'luz-azul' | 'deuteranopia' | 'protanopia' | 'tritanopia' | 'contraste';
-export const THEMES = [
+export const THEMES: { id: string; name: string; desc: string; plus: boolean; swatch?: string[] }[] = [
   { id: 'padrao', name: 'Padrão', desc: 'Limpo e calmo, em azul-noite', plus: false },
   { id: 'jornal', name: 'Jornal antigo', desc: 'Papel envelhecido e serifa clássica', plus: true },
   { id: 'editorial', name: 'Editorial', desc: 'Preto no branco, linhas finas', plus: true },
   { id: 'streaming', name: 'Streaming', desc: 'Imersivo, com cores vivas', plus: true },
+  { id: 'aurora', name: 'Aurora', desc: 'Gradiente violeta, rosa e laranja', plus: true, swatch: ['#6D28D9', '#BE185D', '#C2410C'] },
+  { id: 'oceano', name: 'Oceano', desc: 'Gradiente azul profundo e verde-água', plus: true, swatch: ['#1D4ED8', '#0369A1', '#0F766E'] },
+  { id: 'por-do-sol', name: 'Pôr do sol', desc: 'Gradiente vermelho, laranja e magenta', plus: true, swatch: ['#BE123C', '#C2410C', '#9D174D'] },
 ];
 export const FILTERS: [FilterId, string][] = [['normal', 'Normal'], ['luz-azul', 'Conforto noturno (luz azul)'], ['deuteranopia', 'Deuteranopia'], ['protanopia', 'Protanopia'], ['tritanopia', 'Tritanopia'], ['contraste', 'Alto contraste']];
 
@@ -91,6 +96,25 @@ export class Saved {
   toggle(it: Item) {
     this.items.update(l => this.has(it.id) ? l.filter(i => i.id !== it.id) : [it, ...l]);
     localStorage.setItem('cl_saved', JSON.stringify(this.items()));
+  }
+}
+
+export interface VideoRequest { title: string; url: string; durationSeconds?: number | null; transcript?: string | null }
+
+// Estado do player em modal. O componente <app-video-modal> (montado uma vez no App) lê este sinal.
+@Injectable({ providedIn: 'root' })
+export class VideoPlayer {
+  current = signal<VideoRequest | null>(null);
+  private opener: HTMLElement | null = null;
+  open(v: VideoRequest) {
+    this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.current.set(v);
+  }
+  close() {
+    this.current.set(null);
+    // Devolve o foco ao botão que abriu o modal (acessibilidade por teclado/leitor de tela).
+    const el = this.opener; this.opener = null;
+    if (el?.isConnected) queueMicrotask(() => el.focus());
   }
 }
 

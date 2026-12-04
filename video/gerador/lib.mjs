@@ -63,6 +63,8 @@ export function validarRoteiro(r) {
   if (typeof r.id !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(r.id) || r.id.length > 40)
     erros.push("id: minúsculas, números e hífen (ex.: como-funciona), até 40 caracteres");
   texto(r.titulo, "titulo", LIMITES.titulo);
+  if (r.narracao !== undefined) texto(r.narracao, "narracao", 1200);
+  if (r.audio !== undefined && r.audio !== "assets/narracao.wav") erros.push("audio: caminho local assets/narracao.wav permitido");
   const f = r.formato ?? { largura: 1920, altura: 1080 };
   if (![[1920, 1080], [1080, 1920], [1080, 1080]].some(([l, a]) => f.largura === l && f.altura === a))
     erros.push("formato: use 1920x1080 (horizontal), 1080x1920 (vertical) ou 1080x1080 (quadrado)");
@@ -149,6 +151,69 @@ export function roteiroDeComparacao(comparacao, { id, titulo } = {}) {
   return { versao: VERSAO_ROTEIRO, id: id ?? `historia-${String(comparacao.storyId).slice(0, 8)}`, titulo: tituloHistoria, cenas };
 }
 
+// Roteiro determinístico de manchetes; não resume fatos nem transforma notícia em afirmação verificada.
+export function roteiroDeHistoria(historia, { id, duracaoNarracao } = {}) {
+  const umaLinha = (valor) => String(valor ?? "").replace(/\s+/g, " ").trim();
+  const curto = (valor, max) => {
+    const texto = umaLinha(valor);
+    return texto.length <= max ? texto : texto.slice(0, max - 1).trimEnd() + "…";
+  };
+  if (!historia || typeof historia !== "object") throw new Error("História inválida.");
+  const fontesPorId = new Map();
+  for (const fonte of Array.isArray(historia.sources) ? historia.sources : []) {
+    if (typeof fonte?.sourceId === "string" && typeof fonte?.sourceName === "string" && !fontesPorId.has(fonte.sourceId))
+      fontesPorId.set(fonte.sourceId, fonte);
+  }
+  const fontes = [...fontesPorId.values()];
+  if (fontes.length < 2) throw new Error("São necessárias ao menos duas fontes distintas.");
+
+  const tituloHistoria = curto(historia.title ?? fontes[0].title, LIMITES.titulo) || "Notícia em várias fontes";
+  const fontesComResumo = fontes.slice(0, 3).map((fonte) => ({
+    ...fonte,
+    resumo: curto(fonte.summary || fonte.title || "", 150),
+  }));
+  const palavrasFonte = (fonte) => `${fonte.sourceName} informa: ${fonte.resumo}`.trim().split(/\s+/).filter(Boolean).length;
+  const pesoTotal = fontesComResumo.reduce((soma, fonte) => soma + palavrasFonte(fonte), 0);
+  const tempoNarracao = Number.isFinite(duracaoNarracao) && duracaoNarracao >= 8 && duracaoNarracao <= 180
+    ? duracaoNarracao
+    : null;
+  const tempoConteudo = tempoNarracao ? tempoNarracao - 4 : null;
+  const cenasFonte = fontesComResumo.map((fonte, indice) => ({
+    tipo: "etapa",
+    duracao: tempoConteudo
+      ? Math.max(2, Math.round((tempoConteudo * palavrasFonte(fonte) / pesoTotal) * 100) / 100)
+      : 8,
+    numero: indice + 1,
+    titulo: curto(fonte.sourceName, LIMITES.titulo),
+    texto: fonte.resumo || curto(fonte.title || "Resumo indisponível no feed.", LIMITES.texto),
+    itens: fonte.title ? [curto(fonte.title, LIMITES.item)] : [],
+  }));
+  if (tempoNarracao) {
+    const soma = cenasFonte.reduce((s, c) => s + c.duracao, 0);
+    cenasFonte.at(-1).duracao = Math.max(2, Math.round((cenasFonte.at(-1).duracao + tempoConteudo - soma) * 100) / 100);
+  }
+  const narracao = typeof historia.narration === "string" && historia.narration.trim()
+    ? umaLinha(historia.narration)
+    : ["Resumo editorial de notícias.", ...fontesComResumo.map((fonte) => `${fonte.sourceName} informa: ${(fonte.resumo || fonte.title || "Resumo indisponível no feed.").replace(/[.!?]+$/u, "")}.`), "Confira as fontes completas no Coreletter."].join(" ");
+  const historiaId = String(id ?? `story-${String(historia.storyId ?? "noticia").replaceAll("-", "")}`);
+  const roteiro = {
+    versao: VERSAO_ROTEIRO,
+    id: historiaId,
+    titulo: tituloHistoria,
+    ilustracaoEditorial: true,
+    formato: { largura: 1080, altura: 1920 },
+    narracao,
+    cenas: [
+      { tipo: "abertura", duracao: tempoNarracao ? 2 : 5, titulo: tituloHistoria, texto: "Resumo editorial com trechos dos feeds e fontes identificadas." },
+      ...cenasFonte,
+      { tipo: "fechamento", duracao: tempoNarracao ? 2 : 4, titulo: "Compare antes de concluir", texto: "Leia as matérias completas nas fontes originais." },
+    ],
+  };
+  const erros = validarRoteiro(roteiro);
+  if (erros.length) throw new Error("Roteiro inválido:\n- " + erros.join("\n- "));
+  return roteiro;
+}
+
 // Destaque de sintaxe mínimo: comentário, texto entre aspas, número e palavra-chave. Cada pedaço passa por escapar()
 // (o trecho pode conter "<" e "&", como em C# genérico ou SQL). Não é um parser: é só para o vídeo ficar legível.
 const PALAVRAS = {
@@ -183,18 +248,20 @@ export function tempos(roteiro) {
   });
 }
 
-function cenaHtml(c, i) {
+function cenaHtml(c, i, editorial = false, seedText = "") {
   const e = escapar;
+  const arte = editorial ? ilustracaoEditorial(i, seedText) : "";
+  const creditoArte = editorial ? '<small class="legenda-ilustracao">Ilustração conceitual original</small>' : "";
   const titulo = (cls = "") => `<h2 class="anima titulo ${cls}">${e(c.titulo)}</h2>`;
   const textoP = c.texto ? `<p class="anima texto">${e(c.texto)}</p>` : "";
   const itens = c.itens?.length ? `<ul class="itens">${c.itens.map((it) => `<li class="anima">${e(it)}</li>`).join("")}</ul>` : "";
   let corpo;
   switch (c.tipo) {
     case "abertura":
-      corpo = `<div class="aneis"><span></span><span></span></div><div class="anima selo">Coreletter</div><h1 class="anima titulo grande">${e(c.titulo)}</h1>${textoP}`;
+      corpo = `<div class="aneis"><span></span><span></span></div>${arte}<div class="anima selo">Coreletter</div><h1 class="anima titulo grande">${e(c.titulo)}</h1>${textoP}${creditoArte}`;
       break;
     case "etapa":
-      corpo = `<div class="anima numero">${c.numero}</div><div class="coluna">${titulo()}${textoP}${itens}</div>`;
+      corpo = `${arte}<div class="anima numero">${c.numero}</div><div class="coluna">${titulo()}${textoP}${itens}${creditoArte}</div>`;
       break;
     case "comparacao":
       corpo = `${titulo()}<div class="afirmacoes">${c.afirmacoes
@@ -223,6 +290,24 @@ function cenaHtml(c, i) {
   return { corpo, classe: `cena-${c.tipo}` };
 }
 
+// Arte vetorial original e abstrata, derivada apenas de um índice estável da cena.
+// Não usa nem imita fotografias, miniaturas ou enquadramentos das matérias.
+function ilustracaoEditorial(indice, seedText) {
+  const seed = createHash("sha256").update(`coreletter-editorial-${seedText}-${indice}`).digest();
+  const pontos = Array.from({ length: 7 }, (_, n) => ({
+    x: 50 + (seed[n * 2] % 390),
+    y: 55 + (seed[n * 2 + 1] % 390),
+    r: 7 + (seed[(n * 2 + 2) % seed.length] % 18),
+  }));
+  const linhas = pontos.slice(1).map((p, n) =>
+    `<path d="M ${pontos[n].x} ${pontos[n].y} Q 250 ${120 + n * 31} ${p.x} ${p.y}"/>`,
+  ).join("");
+  const formas = pontos.map((p, n) =>
+    `<circle cx="${p.x}" cy="${p.y}" r="${p.r}" class="ponto p${n % 2}"/>`,
+  ).join("");
+  return `<svg class="ilustracao" viewBox="0 0 500 500" role="img" aria-label="Ilustração editorial abstrata original"><circle cx="250" cy="250" r="205" class="orbita"/><circle cx="250" cy="250" r="142" class="nucleo"/>${linhas}${formas}<path class="onda" d="M45 310 C135 220 192 410 282 315 S415 228 455 280"/></svg>`;
+}
+
 // Composição HyperFrames (regras em video/README.md, seção "Regras do HyperFrames").
 export function composicao(roteiro) {
   const erros = validarRoteiro(roteiro);
@@ -232,9 +317,12 @@ export function composicao(roteiro) {
   const ts = tempos(roteiro);
   const total = ts.at(-1).inicio + ts.at(-1).duracao;
   const id = roteiro.id;
+  const audio = roteiro.audio === "assets/narracao.wav"
+    ? `    <audio id="${escapar(id)}-narracao" data-start="0" data-duration="${total}" data-track-index="2" data-volume="1" src="assets/narracao.wav">\n`
+    : "";
   const cenas = roteiro.cenas
     .map((c, i) => {
-      const { corpo, classe } = cenaHtml(c, i);
+      const { corpo, classe } = cenaHtml(c, i, roteiro.ilustracaoEditorial === true, roteiro.titulo);
       return `    <section id="${id}-c${i}" class="clip cena ${classe}" data-start="${ts[i].inicio}" data-duration="${ts[i].duracao}" data-track-index="1">
       <div class="conteudo">${corpo}</div>
     </section>`;
@@ -274,6 +362,18 @@ export function composicao(roteiro) {
     .c-num { color: #b9a6ff; }
     .c-com { color: #7f978f; font-style: italic; }`
     : "";
+  const cssEditorial = roteiro.ilustracaoEditorial === true
+    ? `
+    .ilustracao { position: absolute; right: 3%; top: 16%; width: 34%; opacity: 0.78; pointer-events: none; }
+    .ilustracao .orbita { fill: none; stroke: ${m.verdeClaro}; stroke-width: 5; }
+    .ilustracao .nucleo { fill: ${m.verdeClaro}; opacity: 0.7; }
+    .ilustracao path:not(.onda) { fill: none; stroke: ${m.verde}; stroke-width: 3; opacity: 0.55; }
+    .ilustracao .ponto { fill: ${m.verde}; }
+    .ilustracao .p1 { fill: #f2c48d; }
+    .ilustracao .onda { fill: none; stroke: ${m.tinta}; stroke-width: 5; opacity: 0.35; }
+    .legenda-ilustracao { display: block; color: ${m.cinza}; font-size: ${21 * escala}px; }
+    .conteudo > .ilustracao { position: absolute; }`
+    : "";
   const html = `<!doctype html>
 <!-- GERADO por video/gerador/gerar.mjs a partir de video/roteiros/${id}.json. Não edite aqui: edite o roteiro e gere de novo. -->
 <html lang="pt-BR">
@@ -308,14 +408,14 @@ ${chips}
     .aneis span + span { inset: 18%; background: ${m.verdeClaro}; opacity: 0.55; border: 0; }
     .rodape { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: ${m.verdeClaro}; }
     .barra-progresso { width: 100%; height: 100%; background: ${m.verde}; transform-origin: 0 50%; }
-    .marca { position: absolute; top: ${vertical ? 64 : 48}px; left: ${vertical ? 9 : 6}%; font-size: 30px; font-weight: 700; color: ${m.verde}; }${cssCodigo}
+    .marca { position: absolute; top: ${vertical ? 64 : 48}px; left: ${vertical ? 9 : 6}%; font-size: 30px; font-weight: 700; color: ${m.verde}; }${cssCodigo}${cssEditorial}
   </style>
 </head>
 <body>
   <div id="${id}" data-composition-id="${id}" data-start="0" data-duration="${total}" data-width="${largura}" data-height="${altura}">
     <div class="marca">coreletter</div>
 ${cenas}
-    <div class="rodape"><div class="barra-progresso"></div></div>
+${audio}    <div class="rodape"><div class="barra-progresso"></div></div>
   </div>
   <script src="assets/gsap.min.js"></script>
   <script>

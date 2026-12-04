@@ -12,16 +12,7 @@ public static partial class SourceCatalog
     private static partial Regex IdPattern();
 
     // Áreas do catálogo (o tema de cada fonte). Nome técnico → nome para mostrar na tela.
-    public static readonly IReadOnlyDictionary<string, string> Areas = new Dictionary<string, string>
-    {
-        ["tecnologia"] = "Tecnologia",
-        ["ia"] = "Inteligência artificial",
-        ["ciencia"] = "Ciência",
-        ["espaco"] = "Espaço",
-        ["curiosidades"] = "Curiosidades",
-        ["brasil-e-mundo"] = "Brasil e mundo",
-        ["economia"] = "Economia",
-    };
+    public static readonly IReadOnlyDictionary<string, string> Areas = TopicCatalog.Load();
 
     // Tipo de fonte: contexto para o leitor (issue #23). Não é nota de confiabilidade.
     public static readonly IReadOnlyDictionary<string, string> Kinds = new Dictionary<string, string>

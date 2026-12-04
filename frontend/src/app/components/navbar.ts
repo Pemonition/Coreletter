@@ -10,7 +10,7 @@ import { AccessibilityDrawerComponent } from './accessibility-drawer';
   imports: [CommonModule, RouterLink, RouterLinkActive, AccessibilityDrawerComponent],
   template: `
     <header class="sticky top-0 z-40 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] px-6 h-20 flex items-center justify-between shadow-sm">
-      
+
       <!-- Brand & Links -->
       <div class="flex items-center gap-8">
         <a routerLink="/feed" class="flex items-center gap-2.5 text-decoration-none group">
@@ -33,7 +33,7 @@ import { AccessibilityDrawerComponent } from './accessibility-drawer';
 
       <!-- Right Actions -->
       <div class="flex items-center gap-3">
-        
+
         <!-- Usage Quota Badge (if logged in) -->
         @if (auth.usage(); as u) {
           <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)]">
@@ -43,7 +43,7 @@ import { AccessibilityDrawerComponent } from './accessibility-drawer';
         }
 
         <!-- Accessibility / Theme Drawer Button -->
-        <button 
+        <button
           class="p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] transition-all flex items-center gap-2 text-xs font-semibold"
           (click)="showA11y.set(true)"
           title="Temas e Acessibilidade"
@@ -63,7 +63,7 @@ import { AccessibilityDrawerComponent } from './accessibility-drawer';
                 <div class="text-[10px] text-[var(--text-secondary)] uppercase">{{ user.planId || 'free' }}</div>
               </div>
             </a>
-            <button 
+            <button
               class="p-2 rounded-lg hover:bg-red-500/10 text-red-500 text-xs font-semibold transition-colors"
               (click)="auth.logout()"
               title="Sair da conta"

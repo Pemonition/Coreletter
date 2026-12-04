@@ -6,4 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="topics.json" LogicalName="coreletter.topics.json" />
+  </ItemGroup>
 </Project>

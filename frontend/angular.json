@@ -8,36 +8,51 @@
       "sourceRoot": "src",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:browser",
-            "options": {
-                "outputPath": "dist/radarplural",
-                "index": "src/index.html",
-                "main": "src/main.ts",
-                "polyfills": ["zone.js"],
-                "tsConfig": "tsconfig.json",
-                "assets": [],
-                "styles": ["src/styles.css"],
-                "scripts": []
-            },
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.json",
+            "index": "src/index.html",
+            "styles": [
+              "src/styles.css"
+            ],
+            "outputPath": "dist/radarplural",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ]
+          },
           "configurations": {
             "production": {
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "1MB",
-                  "maximumError": "2MB"
+                  "maximumWarning": "650kB",
+                  "maximumError": "1MB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "optimization": {
+                "styles": true,
+                "scripts": true,
+                "fonts": false
+              }
             },
-            "development": { "optimization": false, "sourceMap": true }
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
           },
           "defaultConfiguration": "production"
         },
         "serve": {
-          "builder": "@angular-devkit/build-angular:dev-server",
+          "builder": "@angular/build:dev-server",
           "configurations": {
-            "development": { "buildTarget": "radarplural:build:development" }
+            "development": {
+              "buildTarget": "radarplural:build:development"
+            }
           },
           "defaultConfiguration": "development"
         }

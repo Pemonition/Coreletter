@@ -1,27 +1,18 @@
-<header class="topbar">
-  <a class="brand" href="/" aria-label="Coreletter início"
-    ><span class="brand-icon">◉</span> Core<span>letter</span></a
-  ><span class="preview">PROJETO TCC · DEMONSTRAÇÃO</span>
-  <div class="account">
-    @if(user();as u){<span class="username">{{u.displayName}}</span
-    ><button class="quiet" (click)="logout()">Sair</button>}@else{<button
-      class="quiet"
-      (click)="authOpen=true;register=false"
-    >
-      Entrar</button
-    ><button class="primary small" (click)="authOpen=true;register=true">
-      Criar conta</button
-    >}
-  </div>
-</header>
 <div class="layout">
   <aside class="sidebar">
     <div class="side-label">SEU ESPAÇO</div>
     <button [class.active]="view==='stories'" [attr.aria-current]="view==='stories' ? 'page' : null" (click)="select('stories')">
       <span>◎</span> Histórias e fontes</button
     ><button [class.active]="view==='feed'" [attr.aria-current]="view==='feed' ? 'page' : null" (click)="select('feed')">
-      <span>◫</span> Feed da comunidade</button
-    ><button [class.active]="view==='saved'" [attr.aria-current]="view==='saved' ? 'page' : null" (click)="select('saved')">
+      <span>◫</span> Feed da comunidade</button>
+    @if(user()){
+    <button [class.active]="view==='personalized'" [attr.aria-current]="view==='personalized' ? 'page' : null" (click)="select('personalized')">
+      <span>✦</span> Meu feed</button>
+    <button [class.active]="view==='mine'" [attr.aria-current]="view==='mine' ? 'page' : null" (click)="select('mine')"><span>▤</span> Minhas publicações</button>
+    <button [class.active]="view==='interests'" [attr.aria-current]="view==='interests' ? 'page' : null" (click)="select('interests')">
+      <span>◎</span> Meus interesses</button>
+    }
+    <button [class.active]="view==='saved'" [attr.aria-current]="view==='saved' ? 'page' : null" (click)="select('saved')">
       <span>◇</span> Itens salvos</button
     >@if(user()?.isAdmin){<button
       [class.active]="view==='moderation'" [attr.aria-current]="view==='moderation' ? 'page' : null"
@@ -34,15 +25,12 @@
       <p>Descubra perspectivas. Compartilhe boas fontes.</p>
     </div>
   </aside>
-  <main>
-    <section class="hero">
+  <div class="content">
+    <section class="hero" [class.personalized]="view==='personalized'||view==='interests'">
       <div>
-        <div class="eyebrow">UM RADAR. MUITAS PERSPECTIVAS.</div>
-        <h1>Boas descobertas<br />merecem circular.</h1>
-        <p>
-          Notícias, podcasts e músicas compartilhados por pessoas curiosas como
-          você.
-        </p>
+        <div class="eyebrow">{{view==='personalized'?'NOTÍCIAS QUE VOCÊ ESCOLHE ACOMPANHAR':view==='interests'?'PREFERÊNCIAS SOB SEU CONTROLE':'UM RADAR. MUITAS PERSPECTIVAS.'}}</div>
+        <h1>{{view==='personalized'?'Seu feed, do seu jeito.':view==='interests'?'Escolha o que move sua curiosidade.':'Boas descobertas merecem circular.'}}</h1>
+        <p>{{view==='personalized'?'Histórias recentes, fontes abertas e vídeos que só tocam quando você abre.':view==='interests'?'Você decide quais temas entram no seu radar e pode mudar de ideia quando quiser.':'Notícias, podcasts e músicas compartilhados por pessoas curiosas como você.'}}</p>
       </div>
       <div class="orbit" aria-hidden="true">
         <span>✦</span><i>◉</i><b>↗</b>
@@ -59,22 +47,26 @@
       <button (click)="notice.set('')" aria-label="Fechar aviso">×</button>
     </div>
     }
+
     <div class="section-heading">
       <div>
         <h2>
-          {{view==='stories'?'A mesma notícia, vários veículos':view==='saved'?'Sua coleção':view==='moderation'?'Central de
-          moderação':'No radar da comunidade'}}
+          {{view==='mine'?'Minhas publicações':view==='stories'?'A mesma notícia, vários veículos':view==='saved'?'Sua coleção':view==='moderation'?'Central de
+          moderação':view==='interests'?'Seu radar começa pelo que te interessa':view==='personalized'?'Seu feed de notícias em vídeo':'No radar da comunidade'}}
         </h2>
         <p>
-          {{view==='stories'?'Histórias contadas por 2 ou mais fontes. Compare o que concordam, onde divergem e o que só uma diz.':view==='saved'?'Descobertas que você quer
-          revisitar.':view==='moderation'?'Analise as denúncias antes de ocultar
-          conteúdo.':'Mais recentes primeiro. Você escolhe o que explorar.'}}
+          {{view==='mine'?'Acompanhe a revisão e consulte o motivo de uma recusa.':view==='stories'?'Histórias contadas por 2 ou mais fontes. Compare o que concordam, onde divergem e o que só uma diz.':view==='saved'?'Descobertas que você quer
+          revisitar.':view==='moderation'?'Revise novas publicações e denúncias de conteúdo aprovado.':view==='interests'?'Escolha temas para personalizar as histórias e os vídeos que aparecem para você.':view==='personalized'?'Notícias de fontes diferentes, organizadas pelos temas que você escolheu.':'Mais recentes primeiro. Você escolhe o que explorar.'}}
         </p>
       </div>
-      @if(view==='stories' && usage(); as u){<span class="quota" role="status"
+
+
+       @if(view==='stories' && usage(); as u){<span class="quota" role="status"
         >Plano {{u.planName}} · {{u.used}} de {{u.quota}} comparações no mês</span
       >}
-      @if(view!=='moderation' && view!=='stories'){<button class="primary" (click)="share()">
+      @if(view==='personalized'){<button class="secondary" (click)="select('interests')">
+        Ajustar interesses</button>}
+      @if(view!=='moderation' && view!=='stories' && view!=='interests' && view!=='personalized'){<button class="primary" (click)="share()">
         ＋ Compartilhar descoberta</button
       >}
     </div>
@@ -96,25 +88,53 @@
         </select></label
       ><button class="secondary" type="submit">Filtrar</button>
     </form>
-    } 
-    @if(view==='stories'){
- 
-    Tema
-    Todos os temas
-    @for(t of storyTopics;track t.value){{{t.label}}}
-      
-       }
-    
-    @if(loading()){
-    <div class="empty" role="status">Carregando descobertas…</div>
+      }
+      @if(view==='stories'){
+      <form class="filters" (ngSubmit)="filter()">
+        <label
+          ><span>Tema</span
+          ><select [(ngModel)]="storyTopic" name="storyTopic">
+            <option value="">Todos os temas</option>
+            @for(t of storyTopics;track t.value){<option [value]="t.value">{{t.label}}</option>}
+          </select></label
+        ><button class="secondary" type="submit">Filtrar</button>
+      </form>
+      }
+
+    <div #results class="results" [class.is-loading]="loading()" [attr.aria-busy]="loading()">
+    <p class="sr-only" role="status" aria-live="polite">{{loading()?'Carregando descobertas…':''}}</p>
+    @if(!isReady()){
+    <div class="skeleton" aria-hidden="true"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></div>
+    }@else if(view==='interests'){
+    <section class="interest-panel" aria-labelledby="interest-title">
+      <div class="interest-intro">
+        <span class="eyebrow">SEU PERFIL, SUAS ESCOLHAS</span>
+        <h3 id="interest-title">O que você quer acompanhar?</h3>
+        <p>Escolha um ou mais temas. Vamos priorizar histórias recentes corroboradas por várias fontes e mostrar o vídeo quando estiver disponível.</p>
+      </div>
+      <div class="topic-grid" role="group" aria-label="Temas de interesse">
+        @for(option of topicOptions(); track option.id){
+        <button type="button" class="topic-choice" [class.selected]="selectedTopics.includes(option.id)" [attr.aria-pressed]="selectedTopics.includes(option.id)" (click)="toggleTopic(option.id)">
+          <span aria-hidden="true">{{selectedTopics.includes(option.id)?'✓':'＋'}}</span>{{option.label}}
+        </button>
+        }
+      </div>
+      <p class="interest-count" aria-live="polite">{{selectedTopics.length}} temas selecionados</p>
+      <div class="interest-actions">
+        <button class="primary" (click)="saveInterests()" [disabled]="busy()">{{busy()?'Salvando…':'Salvar e abrir meu feed'}}</button>
+        <button class="quiet" (click)="selectedTopics=[];saveInterests()" [disabled]="busy()">Continuar sem escolher temas</button>
+      </div>
+    </section>
     }@else if(view==='stories'){
     <div class="stories">
       @for(story of stories();track story.id){
       <article class="story">
         <div class="card-meta">
+          <app-topic-icon [topic]="story.topic" />
           <span class="badge">{{story.sourceCount}} fontes</span
-          ><span class="topic">{{story.topic}}</span>
+          ><span class="topic">{{topicName(story.topic)}}</span>
           <time>{{story.lastPublishedAt | date:'dd/MM · HH:mm'}}</time>
+          <app-like-button [kind]="'story'" [id]="story.id" subject="esta história" />
         </div>
         <h3>{{story.title}}</h3>
         <ul class="story-sources">
@@ -122,6 +142,7 @@
           <li>
             <strong>{{item.sourceName}}</strong>
             <a [href]="safeUrl(item.url)" target="_blank" rel="noopener noreferrer">{{item.title}} <span>↗</span></a>
+            <app-abnt-reference [itemId]="item.id" />
           </li>
           }
         </ul>
@@ -138,10 +159,79 @@
         }
       </article>
       }@empty{
-      {{storyTopic ? 'Nenhuma história com 2 ou mais fontes neste tema ainda.' : 'Ainda não há histórias contadas por 2 ou mais fontes. O coletor roda a cada 3 horas.'}}
+      <div class="empty">
+        {{storyTopic ? 'Nenhuma história com 2 ou mais fontes neste tema ainda.' : 'Ainda não há histórias contadas por 2 ou mais fontes. O coletor roda a cada 3 horas.'}}
+      </div>
       }
     </div>
-    }@else if(view==='moderation'){@for(report of reports();track report.id){
+    }@else if(view==='personalized'){
+    @if(personalizedFeed();as feed){
+    <div class="feed-context">
+      <span class="feed-mode">{{feed.mode==='interests'?'SELECIONADO PARA VOCÊ':'FEED GERAL'}}</span>
+      @if(feed.topics.length){<span class="feed-topics">@for(topic of feed.topics;track topic){<span>{{topicName(topic)}}</span>}</span>}
+      <small>Vídeos de histórias das últimas 72 horas podem expirar.</small><p>Após a coleta, a cada 3 horas, são processadas até 4 histórias recentes com pelo menos 2 fontes distintas, priorizando os temas seguidos que estão há mais tempo sem vídeo. Há alternância entre temas elegíveis; nenhum interesse garante geração imediata. Um vídeo pronto é compartilhado pelos leitores.</p>
+    </div>
+    <div class="personalized-feed">
+      @for(item of feed.items; track item.id){
+      <article class="video-story">
+        <div class="card-meta">
+          <app-topic-icon [topic]="item.topic" />
+          <span class="badge">{{item.sourceCount}} fontes</span>
+          <span class="topic">{{topicName(item.topic)}}</span>
+          <time>{{item.lastPublishedAt | date:'dd/MM · HH:mm'}}</time>
+          <app-like-button [kind]="'story'" [id]="item.id" subject="esta história" />
+        </div>
+        <h3>{{item.title}}</h3>
+        @if(item.video.url){
+        <button type="button" class="video-play" aria-haspopup="dialog" (click)="openVideo(item)" [attr.aria-label]="'Assistir ao vídeo: '+item.title">
+          <span class="play-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg></span>
+          <span class="play-text"><strong>Assistir ao vídeo</strong>@if(item.video.durationSeconds){<small>{{item.video.durationSeconds}} s · abre em uma janela</small>}</span>
+        </button>
+        }@else{
+        <div class="video-pending" role="status">
+          <span aria-hidden="true">◷</span>
+          <div><strong>{{item.video.status==='failed'?'Vídeo indisponível no momento':'Vídeo ainda não gerado'}}</strong><p>Você ainda pode abrir as fontes originais. Novos vídeos são preparados periodicamente.</p></div>
+        </div>
+        }
+        <details class="video-sources">
+          <summary>Ver {{item.sourceCount}} fontes que corroboram esta história</summary>
+          <ul class="story-sources">
+            @for(source of item.sources; track source.id){
+            <li><strong>{{source.sourceName}}</strong><a [href]="safeUrl(source.url)" target="_blank" rel="noopener noreferrer">{{source.title}} <span>↗</span></a><app-abnt-reference [itemId]="source.id" /></li>
+            }
+          </ul>
+        </details>
+      </article>
+      }@empty{
+      <div class="empty"><span>✦</span><h3>Ainda não há histórias para estes temas.</h3><p>Experimente outros interesses ou volte depois da próxima coleta de notícias.</p><button class="secondary" (click)="select('interests')">Ajustar interesses</button></div>
+      }
+    </div>
+    @if(feed.total>feed.pageSize){
+    <nav class="pagination" aria-label="Paginação do feed personalizado">
+      <button class="secondary" [disabled]="page===1" (click)="move(-1)">← Anterior</button>
+      <span>Página {{feed.page}} · {{feed.total}} histórias</span>
+      <button class="secondary" [disabled]="page*feed.pageSize>=feed.total" (click)="move(1)">Próxima →</button>
+    </nav>
+    }
+    }
+    }@else if(view==='moderation'){
+    <h3>Publicações aguardando aprovação</h3>
+    <p>Revise conteúdo e destino do link. Esta fila não executa antivírus nem garante segurança da fonte.</p>
+    @for(submission of submissions();track submission.id){
+    <article class="report">
+      <span class="badge">Pendente</span><h3>{{submission.title}}</h3>
+      <p>{{submission.comment}}</p><p>Enviado por {{submission.authorName}}</p>
+      <a [href]="safeUrl(submission.url)" target="_blank" rel="noopener noreferrer">Consultar link original ↗</a>
+      <label [attr.for]="'reason-'+submission.id">Motivo da recusa (obrigatório para recusar)</label>
+      <textarea [id]="'reason-'+submission.id" [(ngModel)]="reviewReasons[submission.id]" [ngModelOptions]="{standalone:true}" maxlength="1000" rows="2"></textarea>
+      <div class="card-actions">
+        <button class="primary" (click)="decide(submission,'approved')" [disabled]="reviewing()===submission.id">Aprovar publicação</button>
+        <button class="secondary" (click)="decide(submission,'rejected')" [disabled]="reviewing()===submission.id">Recusar publicação</button>
+      </div>
+    </article>
+    }@empty{<p>Nenhuma publicação pendente.</p>}
+    <h3>Denúncias de publicações já aprovadas</h3>
+    @for(report of reports();track report.id){
     <article class="report">
       <span class="badge">Denúncia</span>
       <p>{{report.reason}}</p>
@@ -159,6 +249,7 @@
       @for(post of posts();track post.id){
       <article class="card">
         <div class="card-meta">
+          <app-topic-icon [topic]="post.topic" />
           <span
             class="badge"
             [class.podcast]="post.type==='podcast'"
@@ -183,11 +274,17 @@
             ><time>{{post.createdAt | date:'dd/MM/yyyy · HH:mm'}}</time>
           </div>
         </div>
+        @if(view==='mine'){
+          <p class="badge">{{post.hidden ? 'Ocultada pela moderação' : moderationLabel(post.moderationStatus)}}</p>
+          @if(post.moderationStatus==='rejected'){<p role="note"><strong>Motivo da recusa:</strong> {{post.moderationReason}}</p>}
+        }
         <div class="card-actions">
-          <button (click)="save(post)" [attr.aria-pressed]="post.isSaved">
+          @if(view!=='mine'||(post.moderationStatus==='approved'&&!post.hidden)){
+          <app-like-button [kind]="'post'" [id]="post.id" subject="esta descoberta" />
+          <button class="save-btn" (click)="save(post)" [attr.aria-pressed]="post.isSaved">
             {{post.isSaved?'◆ Salvo':'◇ Salvar'}}</button
           ><button (click)="report(post)">Denunciar</button
-          >@if(user()?.id===post.authorId){<button
+          >}@if(user()?.id===post.authorId){<button
             class="danger"
             (click)="remove(post)"
           >
@@ -207,7 +304,7 @@
       </div>
       }
     </div>
-    @if(view==='feed'&&total>pageSize){
+    @if((view==='feed'||view==='mine')&&total>pageSize){
     <nav class="pagination" aria-label="Paginação">
       <button class="secondary" [disabled]="page===1" (click)="move(-1)">
         ← Anterior</button
@@ -222,70 +319,19 @@
     </nav>
     }
     }
-    <footer>
+    </div>
+    <p class="legal">
       Fontes externas expressam a visão de seus autores. Consulte o conteúdo
-      original e compare perspectivas.<br /><span
-        >Comparação com IA e planos pagos: previstos para uma próxima
-        entrega.</span
-      >
-    </footer>
-  </main>
+      original e compare perspectivas.<br />
+      <span>
+        Comparação com IA e planos pagos: previstos para uma próxima
+        entrega.
+      </span>
+    </p>
+  </div>
+
 </div>
-@if(authOpen){
-<div class="overlay">
-  <section
-    class="modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="auth-title"
-  >
-    <button class="close" (click)="authOpen=false" aria-label="Fechar">
-      ×
-    </button>
-    <div class="eyebrow">FAÇA PARTE DO RADAR</div>
-    <h2 id="auth-title">
-      {{register?'Boas conexões começam aqui.':'Bem-vindo de volta.'}}
-    </h2>
-    <p>Compartilhe descobertas e monte sua coleção.</p>
-    @if(error()){
-    <p class="inline-error" role="alert">{{error()}}</p>
-    }
-    <form ngNativeValidate (ngSubmit)="authenticate()">
-      @if(register){<label
-        >Seu nome<input
-          name="displayName"
-          [(ngModel)]="displayName"
-          required
-          maxlength="80"
-          autocomplete="name" /></label
-      >}<label
-        >E-mail<input
-          name="email"
-          type="email"
-          [(ngModel)]="email"
-          required
-          autocomplete="email" /></label
-      ><label
-        >Senha<input
-          name="password"
-          type="password"
-          [(ngModel)]="password"
-          required
-          [minlength]="register?10:1"
-          [attr.autocomplete]="register?'new-password':'current-password'" /></label
-      >@if(register){<small
-        >Use pelo menos 10 caracteres. Não utilize sua senha pessoal na
-        demonstração.</small
-      >}<button class="primary wide" [disabled]="busy()">
-        {{busy()?'Aguarde…':register?'Criar minha conta':'Entrar'}}
-      </button>
-    </form>
-    <button class="text-button" (click)="register=!register;error.set('')">
-      {{register?'Já tenho uma conta':'Quero criar minha conta'}}
-    </button>
-  </section>
-</div>
-} @if(shareOpen){
+@if(shareOpen){
 <div class="overlay">
   <section
     class="modal"
@@ -345,7 +391,7 @@
         >Compartilhe conteúdo permitido. O link será publicado; o áudio não será
         baixado ou analisado.</small
       ><button class="primary wide" [disabled]="busy()">
-        {{busy()?'Publicando…':'Publicar na comunidade'}}
+        {{busy()?'Enviando…':'Enviar para revisão'}}
       </button>
     </form>
   </section>
