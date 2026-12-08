@@ -32,6 +32,8 @@ Entre histórias elegíveis, priorizar temas seguidos por contas. Dar uma oportu
 
 Primeiro validar o painel já presente: concessão/revogação de Plus e autorização consultada no servidor. Depois propor indicadores por tema (fontes acessíveis, notícias recentes, histórias com duas fontes, vídeos prontos/falhos, tempo de espera), uso de quota e custo estimado separado de receita real. Decisões de melhoria devem usar dados agregados e uma janela de tempo explícita.
 
+Validação e proposta detalhada: `docs/ADMIN-METRICAS-E-PREMIUM.md`.
+
 Possíveis benefícios premium a validar: boletim personalizado com horário configurável, resumos mais profundos com referências e alertas específicos, sob quota e teto de custo. São propostas, não recursos desta PR. Esportes continua disponível no Free; qualidade e referências não são garantias exclusivas de um plano pago. Pagamento real continua fora desta entrega.
 
 ## Evidências locais de 02/12/2026
